@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1b6b57">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Stempel-Tracker">
+  <meta name="description" content="Offline-fähige Progressive Web App zur Verwaltung und Auswertung wöchentlicher Verhaltensstempel für die Belohnungsstunde.">
+  <title>Stempel-Tracker · Belohnungsstunde</title>
+  <link rel="manifest" href="./manifest.json?v=6">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css?v=6">
+</head>
+<body>
+  <!-- =====================================================================
+       INSTALLATIONS-GATE (IM NORMALEN BROWSER)
+       Die App läuft ausschließlich lokal als installierte PWA (Standalone).
+       Im Browser werden nur der Installations-Button bzw. Apple-Anweisungen gezeigt.
+       ===================================================================== -->
+  <section id="install-gate-view" class="install-gate-shell" aria-label="App installieren" hidden>
+    <div class="m3-card install-gate-card">
+      <div class="install-gate-brand">
+        <div class="install-gate-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="38" height="38" fill="currentColor">
+            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm-1.9 14.7L6 12.6l1.5-1.5 2.6 2.6 6.4-6.4 1.5 1.5-7.9 7.9z"/>
+          </svg>
+        </div>
+        <h1 class="install-gate-title">Stempel-Tracker</h1>
+        <p class="install-gate-subtitle">
+          Belohnungsstunde · Lokal &amp; 100 % offline
+        </p>
+      </div>
+
+      <p class="install-gate-notice">
+        Aus Datenschutzgründen läuft der Stempel-Tracker ausschließlich als <strong>lokal installierte App</strong> auf deinem Gerät. Installiere die App jetzt und öffne sie anschließend über dein App-Symbol.
+      </p>
+
+      <!-- VARIANTE A: STANDARD-BROWSER (ANDROID / WINDOWS / LINUX / CHROME / EDGE) -->
+      <div id="install-gate-standard" class="install-panel" hidden>
+        <button type="button" id="btn-pwa-install" class="m3-btn m3-btn-filled install-primary-btn">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+            <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+          </svg>
+          <span>App jetzt installieren</span>
+        </button>
+
+        <div id="install-gate-hint" class="install-hint-box" hidden>
+          <p id="install-gate-hint-text"></p>
+        </div>
+      </div>
+
+      <!-- VARIANTE B: APPLE iPHONE / iPAD (iOS / iPadOS SAFARI) -->
+      <div id="install-gate-ios" class="install-panel apple-guide-box" hidden>
+        <div class="apple-guide-header">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+            <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.09-.52 2.72-1.3z"/>
+          </svg>
+          <h2>Installation auf iPhone &amp; iPad (Safari)</h2>
+        </div>
+
+        <p id="ios-non-safari-warning" class="apple-safari-note" hidden>
+          Hinweis: Bitte öffne diese Adresse in <strong>Apple Safari</strong>, da andere Browser auf iPhone/iPad das Hinzufügen zum Home-Bildschirm einschränken.
+        </p>
+
+        <ol class="install-steps-list">
+          <li>
+            <span class="step-num">1</span>
+            <div class="step-body">
+              <strong>Auf das Teilen-Symbol tippen</strong>
+              <span>
+                Tippe in der unteren (iPhone) bzw. oberen (iPad) Safari-Leiste auf das Teilen-Symbol
+                <span class="inline-apple-icon" aria-label="Teilen-Symbol">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3v12"/>
+                    <path d="M8 7l4-4 4 4"/>
+                    <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>
+                  </svg>
+                </span>.
+              </span>
+            </div>
+          </li>
+          <li>
+            <span class="step-num">2</span>
+            <div class="step-body">
+              <strong>„Zum Home-Bildschirm“ auswählen</strong>
+              <span>
+                Scrolle im Menü nach unten und tippe auf <strong>„Zum Home-Bildschirm“</strong>
+                <span class="inline-apple-icon" aria-label="Plus-Symbol">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="4"/>
+                    <path d="M12 8v8M8 12h8"/>
+                  </svg>
+                </span>.
+              </span>
+            </div>
+          </li>
+          <li>
+            <span class="step-num">3</span>
+            <div class="step-body">
+              <strong>„Hinzufügen“ tippen &amp; App starten</strong>
+              <span>Bestätige oben rechts mit <strong>„Hinzufügen“</strong> und öffne den Stempel-Tracker danach über das neue Symbol auf deinem Home-Bildschirm.</span>
+            </div>
+          </li>
+        </ol>
+      </div>
+
+      <!-- VARIANTE C: APPLE MAC (macOS SAFARI) -->
+      <div id="install-gate-macos" class="install-panel apple-guide-box" hidden>
+        <div class="apple-guide-header">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+            <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.09-.52 2.72-1.3z"/>
+          </svg>
+          <h2>Installation auf dem Mac (macOS)</h2>
+        </div>
+
+        <ol class="install-steps-list">
+          <li>
+            <span class="step-num">1</span>
+            <div class="step-body">
+              <strong>Seite in Safari öffnen</strong>
+              <span>Stelle sicher, dass diese Adresse in <strong>Safari</strong> (ab macOS Sonoma 14) geöffnet ist – alternativ kannst du Chrome oder Edge verwenden.</span>
+            </div>
+          </li>
+          <li>
+            <span class="step-num">2</span>
+            <div class="step-body">
+              <strong>„Zum Dock hinzufügen“ wählen</strong>
+              <span>
+                Klicke oben in der Menüleiste auf <strong>Ablage → „Zum Dock hinzufügen …“</strong> oder auf das Teilen-Symbol
+                <span class="inline-apple-icon" aria-label="Teilen-Symbol">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3v12"/>
+                    <path d="M8 7l4-4 4 4"/>
+                    <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>
+                  </svg>
+                </span>
+                in der Safari-Symbolleiste und wähle <strong>„Zum Dock hinzufügen“</strong>.
+              </span>
+            </div>
+          </li>
+          <li>
+            <span class="step-num">3</span>
+            <div class="step-body">
+              <strong>Bestätigen &amp; aus dem Dock starten</strong>
+              <span>Klicke auf <strong>„Hinzufügen“</strong> und starte den Stempel-Tracker ab sofort als lokale App direkt aus deinem Dock.</span>
+            </div>
+          </li>
+        </ol>
+      </div>
+
+      <!-- TEILEN-BUTTON & LOKALER QR-CODE IM INSTALLATIONS-STATE -->
+      <div id="install-gate-share-section" class="gate-share-section">
+        <div class="gate-share-divider">
+          <span>App-Adresse teilen</span>
+        </div>
+
+        <button type="button" id="btn-gate-share" class="m3-btn m3-btn-tonal gate-share-btn">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+            <path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92c0-1.61-1.31-2.92-2.92-2.92z"/>
+          </svg>
+          <span>Teilen</span>
+        </button>
+
+        <div id="gate-qr-block" class="gate-qr-block" hidden>
+          <div class="gate-qr-frame">
+            <div id="gate-qr-container" class="gate-qr-svg-wrap" aria-live="polite"></div>
+          </div>
+          <div class="share-url-pill gate-url-pill" title="Aktuelle App-Adresse">
+            <code id="gate-share-url-display"></code>
+          </div>
+        </div>
+
+        <p id="gate-qr-non-http-hint" class="gate-qr-hint" hidden>
+          QR-Code wird automatisch erzeugt, sobald die App über eine <code>http://</code>- oder <code>https://</code>-Adresse aufgerufen wird.
+        </p>
+      </div>
+
+      <div class="install-gate-footer">
+        <span class="privacy-pill">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+            <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-1.4 15.6L6.8 12.8l1.4-1.4 2.4 2.4 5.2-5.2 1.4 1.4-6.6 6.6z"/>
+          </svg>
+          <span>DSGVO-konform · Keine Cloud · 100 % lokal</span>
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       KRITISCHES SPEICHER-WARNBANNER (Material 3 Error Container)
+       Wird bei >= 90 % Auslastung oder QuotaExceededError eingeblendet
+       ===================================================================== -->
+  <div id="storage-error-banner" class="m3-error-banner" role="alert" aria-live="assertive" hidden>
+    <div class="error-banner-inner">
+      <div class="error-banner-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+        </svg>
+      </div>
+      <div class="error-banner-content">
+        <p class="error-banner-title">
+          Lokaler Speicher voll! Es können keine neuen Daten mehr gespeichert werden. Bitte exportiere Daten oder lösche alte Wochenergebnisse.
+        </p>
+        <p class="error-banner-subtitle" id="storage-banner-detail">
+          Schreibschutz aktiv – alle Speichern- und Anlegen-Funktionen sind gesperrt, um Datenverlust zu verhindern.
+        </p>
+      </div>
+      <div class="error-banner-actions">
+        <button type="button" id="btn-banner-export" class="m3-btn m3-btn-tonal-error">
+          Daten exportieren
+        </button>
+        <button type="button" id="btn-banner-manage" class="m3-btn m3-btn-outlined-error">
+          Alte Wochen löschen
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       APP SHELL CONTAINER (max-width: 840px zentriert, nur im Standalone-Modus)
+       ===================================================================== -->
+  <div id="app-shell-root" class="app-shell" hidden>
+    <!-- TOP APP BAR & WOCHEN-NAVIGATION -->
+    <header class="top-app-bar">
+      <div class="brand-row">
+        <div class="brand-identity">
+          <div class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor">
+              <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm-1.9 14.7L6 12.6l1.5-1.5 2.6 2.6 6.4-6.4 1.5 1.5-7.9 7.9z"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="app-title">Stempel-Tracker</h1>
+            <p class="app-subtitle" id="app-header-subtitle">Belohnungsstunde · Förderschule (80 %-Ziel)</p>
+          </div>
+        </div>
+
+        <div class="header-badges">
+          <span class="privacy-pill" title="Alle Daten bleiben zu 100 % lokal auf diesem Gerät gespeichert (DSGVO-konform)">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+              <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-1.4 15.6L6.8 12.8l1.4-1.4 2.4 2.4 5.2-5.2 1.4 1.4-6.6 6.6z"/>
+            </svg>
+            <span>Lokal &amp; Offline</span>
+          </span>
+          <button type="button" id="btn-fullscreen-toggle" class="m3-icon-btn" aria-label="Vollbildmodus umschalten" title="Vollbildmodus umschalten" hidden>
+            <svg id="icon-fs-enter" viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+              <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>
+            </svg>
+            <svg id="icon-fs-exit" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" hidden>
+              <path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/>
+            </svg>
+          </button>
+          <button type="button" id="btn-theme-toggle" class="m3-icon-btn" aria-label="Darstellung Hell/Dunkel wechseln" title="Darstellung Hell/Dunkel wechseln">
+            <svg id="icon-theme-dark" viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+              <path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/>
+            </svg>
+            <svg id="icon-theme-light" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" hidden>
+              <path d="M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.41 1.41 1.79-1.8-1.41-1.41-1.79 1.8z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- PROMINENTE WOCHEN- & DATUMSAUSWAHL (WOCHEN-PICKER) -->
+      <section class="week-picker-card" aria-label="Kalenderwoche auswählen">
+        <div class="week-nav-main">
+          <button type="button" id="btn-prev-week" class="m3-icon-btn week-step-btn" aria-label="Vorherige Woche" title="Vorherige Woche">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+              <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/>
+            </svg>
+          </button>
+
+          <div class="week-display-center">
+            <div class="week-title-row">
+              <span id="current-week-kw" class="week-kw-badge">KW 48</span>
+              <span id="week-record-indicator" class="week-state-chip">Aktuelle Woche</span>
+            </div>
+            <p id="current-week-range" class="week-date-range">Mo, 23.11. – Fr, 27.11.2026</p>
+          </div>
+
+          <button type="button" id="btn-next-week" class="m3-icon-btn week-step-btn" aria-label="Nächste Woche" title="Nächste Woche">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+              <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="week-picker-controls">
+          <div class="week-input-wrapper">
+            <label for="native-week-input" class="week-input-label">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                <path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/>
+              </svg>
+              <span>Woche:</span>
+            </label>
+            <input type="week" id="native-week-input" class="m3-week-input" aria-label="Kalenderwoche direkt wählen">
+          </div>
+
+          <div class="week-input-wrapper">
+            <label for="native-date-input" class="week-input-label">
+              <span>Datum:</span>
+            </label>
+            <input type="date" id="native-date-input" class="m3-date-input" aria-label="Über ein Datum zur Woche springen">
+          </div>
+
+          <button type="button" id="btn-jump-current-week" class="m3-btn m3-btn-tonal m3-btn-sm" title="Zur aktuellen Kalenderwoche springen">
+            Heute / Aktuelle KW
+          </button>
+        </div>
+      </section>
+
+      <!-- MATERIAL 3 NAVIGATION TABS (4 MENÜ-PUNKTE) -->
+      <nav class="m3-nav-tabs" aria-label="Hauptnavigation">
+        <button type="button" class="nav-tab-btn active" data-tab="tracker" aria-selected="true" aria-controls="view-tracker" id="tab-btn-tracker">
+          <span class="nav-pill-indicator">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+              <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+            </svg>
+          </span>
+          <span class="nav-tab-label">Stempel</span>
+        </button>
+
+        <button type="button" class="nav-tab-btn" data-tab="students" aria-selected="false" aria-controls="view-students" id="tab-btn-students">
+          <span class="nav-pill-indicator">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+              <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+            </svg>
+            <span id="nav-student-count" class="nav-badge">0</span>
+          </span>
+          <span class="nav-tab-label">Schüler/innen</span>
+        </button>
+
+        <button type="button" class="nav-tab-btn" data-tab="share" aria-selected="false" aria-controls="view-share" id="tab-btn-share">
+          <span class="nav-pill-indicator">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+              <path d="M3 11h8V3H3v8zm2-6h4v4H5V5zm8-2v8h8V3h-8zm6 6h-4V5h4v4zM3 21h8v-8H3v8zm2-6h4v4H5v-4zm13-2h-2v3h-3v2h3v3h2v-3h3v-2h-3v-3z"/>
+            </svg>
+          </span>
+          <span class="nav-tab-label">Teilen</span>
+        </button>
+
+        <button type="button" class="nav-tab-btn" data-tab="settings" aria-selected="false" aria-controls="view-settings" id="tab-btn-settings">
+          <span class="nav-pill-indicator">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+              <path d="M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.23.09.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65zM12 15.5c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5z"/>
+            </svg>
+          </span>
+          <span class="nav-tab-label">Einstellungen</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- ===================================================================
+         MAIN CONTENT VIEWS
+         =================================================================== -->
+    <main class="main-content">
+
+      <!-- =================================================================
+           VIEW 1: STEMPELERFASSUNG & AUSWERTUNG (HAUPTANSICHT)
+           ================================================================= -->
+      <section id="view-tracker" class="tab-view active" role="tabpanel" aria-labelledby="tab-btn-tracker">
+        
+        <!-- ZUSAMMENFASSUNG FÜR DIE BELOHNUNGSSTUNDE -->
+        <article class="m3-card reward-summary-card" aria-label="Zusammenfassung für die Belohnungsstunde">
+          <div class="reward-summary-header">
+            <div class="reward-title-group">
+              <div class="reward-trophy-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor">
+                  <path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/>
+                </svg>
+              </div>
+              <div>
+                <h2 class="reward-card-title" id="reward-card-title">Belohnungsstunde (Schwelle ≥ 80,0 %)</h2>
+                <p id="reward-summary-subtitle" class="reward-card-subtitle">Auswertung für die gewählte Kalenderwoche</p>
+              </div>
+            </div>
+            <div class="reward-quota-pill" id="reward-count-badge">
+              0 / 0 Dabei
+            </div>
+          </div>
+
+          <div id="reward-participants-container" class="reward-participants-chips">
+            <p class="participant-empty-hint">Noch keine Schülerinnen oder Schüler angelegt.</p>
+          </div>
+
+          <div class="reward-filter-bar">
+            <label class="m3-switch-label" for="filter-only-qualified">
+              <input type="checkbox" id="filter-only-qualified" class="m3-switch-input">
+              <span class="m3-switch-track"><span class="m3-switch-thumb"></span></span>
+              <span class="m3-switch-text">Nur Teilnehmende der Belohnungsstunde anzeigen</span>
+            </label>
+
+            <div class="tracker-search-box">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+              </svg>
+              <input type="search" id="student-search-input" class="m3-search-input" placeholder="SuS filtern …" aria-label="Schülerinnen und Schüler nach Namen filtern">
+            </div>
+          </div>
+        </article>
+
+        <!-- WOCHEN-AKTIONSLEISTE -->
+        <div class="week-actions-toolbar">
+          <div class="week-save-status" id="week-save-feedback">
+            <span class="status-dot"></span>
+            <span id="week-save-status-text">Bereit zur Eingabe</span>
+          </div>
+          <div class="week-action-buttons">
+            <button type="button" id="btn-save-week" class="m3-btn m3-btn-filled" data-write-action="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/>
+              </svg>
+              <span>Wochenergebnis speichern</span>
+            </button>
+            <button type="button" id="btn-delete-current-week" class="m3-btn m3-btn-outlined-danger" title="Gespeicherte Ergebnisse dieser Kalenderwoche löschen">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+              </svg>
+              <span>Ergebnisse dieser Woche löschen</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- KARTENANSICHT ALLER AKTIVEN SCHÜLERINNEN & SCHÜLER -->
+        <div id="tracker-students-grid" class="students-tracker-grid" aria-live="polite">
+          <!-- Wird dynamisch durch app.js gerendert -->
+        </div>
+
+        <!-- HISTORISCHE EINTRÄGE GELÖSCHTER SCHÜLERINNEN & SCHÜLER IN DIESER WOCHE -->
+        <section id="deleted-students-history-box" class="m3-card deleted-history-card" hidden>
+          <div class="deleted-history-header">
+            <div>
+              <h3 class="deleted-history-title">Historische Einträge gelöschter SuS in dieser Woche</h3>
+              <p class="deleted-history-desc">Diese Einträge stammen von SuS, die inzwischen aus der Klassenliste gelöscht wurden.</p>
+            </div>
+            <button type="button" id="btn-clean-orphaned-week" class="m3-btn m3-btn-tonal m3-btn-sm">
+              Einträge bereinigen
+            </button>
+          </div>
+          <div id="deleted-students-history-list" class="deleted-history-list"></div>
+        </section>
+      </section>
+
+      <!-- =================================================================
+           VIEW 2: SCHÜLERINNEN & SCHÜLER VERWALTEN
+           ================================================================= -->
+      <section id="view-students" class="tab-view" role="tabpanel" aria-labelledby="tab-btn-students" hidden>
+        <article class="m3-card">
+          <div class="card-header-row">
+            <div>
+              <h2 class="card-title">Schüler/in neu anlegen</h2>
+              <p class="card-subtitle">Name oder datenschutzfreundliches Kürzel sowie Standard-Stempelzahl pro Woche festlegen.</p>
+            </div>
+          </div>
+
+          <form id="form-add-student" class="student-create-form" novalidate>
+            <div class="form-grid">
+              <div class="m3-field-group">
+                <label for="input-student-name" class="m3-label">Vorname oder Kürzel *</label>
+                <input
+                  type="text"
+                  id="input-student-name"
+                  class="m3-text-input"
+                  placeholder="z. B. Leon M. oder L.M."
+                  maxlength="40"
+                  required
+                  autocomplete="off"
+                >
+                <span class="m3-field-helper">Wird auf den Stempelkarten und in der Auswertung angezeigt.</span>
+              </div>
+
+              <div class="m3-field-group">
+                <label for="input-student-default-max" class="m3-label">Standard: Max. erreichbare Stempel / Woche</label>
+                <div class="stepper-input-row">
+                  <button type="button" class="m3-stepper-btn" id="btn-new-max-minus" aria-label="0,5 Stempel weniger">−0,5</button>
+                  <input
+                    type="number"
+                    id="input-student-default-max"
+                    class="m3-number-input"
+                    value="25"
+                    min="0.5"
+                    max="200"
+                    step="0.5"
+                    required
+                  >
+                  <button type="button" class="m3-stepper-btn" id="btn-new-max-plus" aria-label="0,5 Stempel mehr">+0,5</button>
+                </div>
+                <div class="preset-chips-row" aria-label="Schnellauswahl für maximale Stempel">
+                  <span class="preset-hint">Schnellwahl:</span>
+                  <button type="button" class="m3-preset-chip" data-preset-max="15">15</button>
+                  <button type="button" class="m3-preset-chip" data-preset-max="20">20</button>
+                  <button type="button" class="m3-preset-chip active" data-preset-max="25">25 (5×5 Std.)</button>
+                  <button type="button" class="m3-preset-chip" data-preset-max="30">30 (5×6 Std.)</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-actions-row">
+              <button type="submit" id="btn-submit-student" class="m3-btn m3-btn-filled" data-write-action="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                  <path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                </svg>
+                <span>Schüler/in anlegen</span>
+              </button>
+            </div>
+          </form>
+        </article>
+
+        <article class="m3-card">
+          <div class="card-header-row">
+            <div>
+              <h2 class="card-title">Klassenliste (<span id="students-total-label">0</span> SuS)</h2>
+              <p class="card-subtitle">Verwalte bestehende Schülerinnen und Schüler oder passe ihren wöchentlichen Standardwert an.</p>
+            </div>
+          </div>
+
+          <div id="students-management-list" class="students-manage-list">
+            <!-- Dynamische Liste -->
+          </div>
+        </article>
+      </section>
+
+      <!-- =================================================================
+           VIEW 3: TEILEN (LOKALER QR-CODE ZUR LAUFZEIT)
+           ================================================================= -->
+      <section id="view-share" class="tab-view" role="tabpanel" aria-labelledby="tab-btn-share" hidden>
+        <article class="m3-card share-card">
+          <div class="card-header-row">
+            <div>
+              <h2 class="card-title">App teilen (QR-Code)</h2>
+              <p class="card-subtitle">
+                Lass Kolleginnen und Kollegen diesen QR-Code scannen, um den Stempel-Tracker direkt auf dem eigenen Gerät zu installieren.
+              </p>
+            </div>
+            <span class="privacy-pill">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/>
+              </svg>
+              <span>Lokal erzeugt · Keine Daten geteilt</span>
+            </span>
+          </div>
+
+          <!-- Warnung falls App nicht über HTTP/HTTPS läuft -->
+          <div id="share-non-http-notice" class="share-notice-box" hidden>
+            <p>
+              <strong>Hinweis:</strong> Die App wurde aktuell nicht über eine <code>http://</code>- oder <code>https://</code>-Adresse geöffnet. Gib bei Bedarf unten die Web-Adresse deiner gehosteten App ein, um sofort einen QR-Code zu erzeugen:
+            </p>
+            <div class="share-custom-url-row">
+              <input
+                type="url"
+                id="input-share-custom-url"
+                class="m3-text-input"
+                placeholder="https://meine-schule.de/stempel/"
+                aria-label="HTTP- oder HTTPS-Adresse für QR-Code eingeben"
+              >
+              <button type="button" id="btn-generate-custom-qr" class="m3-btn m3-btn-tonal">
+                QR-Code erzeugen
+              </button>
+            </div>
+          </div>
+
+          <!-- QR-Code-Darstellung -->
+          <div id="share-qr-stage" class="share-qr-stage">
+            <div id="share-qr-frame" class="share-qr-frame">
+              <div id="share-qr-container" class="share-qr-svg-wrap" aria-live="polite">
+                <!-- Dynamisch zur Laufzeit erzeugtes SVG -->
+              </div>
+            </div>
+
+            <div class="share-url-pill" title="Aktuelle App-Adresse">
+              <code id="share-url-display">https://…</code>
+            </div>
+
+            <div class="share-actions-row">
+              <button type="button" id="btn-copy-share-url" class="m3-btn m3-btn-filled">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                  <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+                </svg>
+                <span>Adresse kopieren</span>
+              </button>
+
+              <button type="button" id="btn-native-share" class="m3-btn m3-btn-tonal" hidden>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                  <path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92c0-1.61-1.31-2.92-2.92-2.92z"/>
+                </svg>
+                <span>Über System teilen</span>
+              </button>
+            </div>
+          </div>
+
+          <p class="share-privacy-footnote">
+            Der QR-Code wird vollständig lokal im Browser berechnet und enthält ausschließlich die Web-Adresse der App. Es werden keinerlei Schülerinnen-, Schüler- oder Stempeldaten übertragen.
+          </p>
+        </article>
+      </section>
+
+      <!-- =================================================================
+           VIEW 4: EINSTELLUNGEN (SCHWELLE, THEME, DATEN LÖSCHEN, SPEICHER)
+           ================================================================= -->
+      <section id="view-settings" class="tab-view" role="tabpanel" aria-labelledby="tab-btn-settings" hidden>
+        
+        <!-- 1. BELOHNUNGS-SCHWELLE IN % -->
+        <article class="m3-card">
+          <div class="card-header-row">
+            <div>
+              <h2 class="card-title">Belohnungs-Schwelle in %</h2>
+              <p class="card-subtitle">Lege fest, ab welchem Prozentsatz erreichter Stempel eine Schülerin oder ein Schüler an der Belohnungsstunde teilnimmt.</p>
+            </div>
+            <span id="setting-threshold-badge" class="reward-quota-pill">≥ 80,0 %</span>
+          </div>
+
+          <div class="threshold-setting-box">
+            <div class="threshold-controls-row">
+              <input
+                type="range"
+                id="range-setting-threshold"
+                class="m3-range-slider"
+                min="10"
+                max="100"
+                step="1"
+                value="80"
+                aria-label="Belohnungs-Schwelle in Prozent per Schieberegler wählen"
+              >
+              <div class="threshold-number-wrap">
+                <input
+                  type="number"
+                  id="input-setting-threshold"
+                  class="m3-number-input threshold-num-input"
+                  min="1"
+                  max="100"
+                  step="0.5"
+                  value="80"
+                  aria-label="Belohnungs-Schwelle in Prozent direkt eingeben"
+                >
+                <span class="threshold-unit">%</span>
+              </div>
+            </div>
+
+            <div class="preset-chips-row" aria-label="Schnellauswahl für Prozent-Schwelle">
+              <span class="preset-hint">Schnellwahl:</span>
+              <button type="button" class="m3-preset-chip" data-preset-threshold="60">60 %</button>
+              <button type="button" class="m3-preset-chip" data-preset-threshold="70">70 %</button>
+              <button type="button" class="m3-preset-chip" data-preset-threshold="75">75 %</button>
+              <button type="button" class="m3-preset-chip active" data-preset-threshold="80">80 % (Standard)</button>
+              <button type="button" class="m3-preset-chip" data-preset-threshold="85">85 %</button>
+              <button type="button" class="m3-preset-chip" data-preset-threshold="90">90 %</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- 2. DARSTELLUNG (LIGHT / DARK / SYSTEM) -->
+        <article class="m3-card">
+          <div class="card-header-row">
+            <div>
+              <h2 class="card-title">Darstellung (Hell- &amp; Dunkel-Modus)</h2>
+              <p class="card-subtitle">Wähle dein bevorzugtes Farbschema für den Unterrichtsalltag.</p>
+            </div>
+          </div>
+
+          <div class="m3-segmented-group" role="radiogroup" aria-label="Farbschema wählen">
+            <button type="button" class="m3-segment-btn" data-theme-option="light" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                <path d="M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.41 1.41 1.79-1.8-1.41-1.41-1.79 1.8z"/>
+              </svg>
+              <span>Hell (Light)</span>
+            </button>
+            <button type="button" class="m3-segment-btn" data-theme-option="dark" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                <path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/>
+              </svg>
+              <span>Dunkel (Dark)</span>
+            </button>
+            <button type="button" class="m3-segment-btn" data-theme-option="system" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                <path d="M20 3H4c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2h6l-2 2v1h8v-1l-2-2h6c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 13H4V5h16v11z"/>
+              </svg>
+              <span>System</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- 3. SPEICHERPLATZ-ÜBERWACHUNG -->
+        <article class="m3-card">
+          <div class="card-header-row">
+            <div>
+              <h2 class="card-title">Speicherplatz-Überwachung (Lokaler Browser-Speicher)</h2>
+              <p class="card-subtitle">Ab 90 % Auslastung wird automatisch der Schreibschutz aktiviert, um Datenverlust zu verhindern.</p>
+            </div>
+            <span id="storage-health-chip" class="status-chip status-chip-ok">Speicher OK</span>
+          </div>
+
+          <div class="storage-meter-box">
+            <div class="storage-meter-labels">
+              <strong id="storage-kb-text">0,0 KB von ~5.000 KB belegt</strong>
+              <span id="storage-percent-text">0,0 %</span>
+            </div>
+            <div class="m3-progress-track storage-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="storage-progressbar">
+              <div id="storage-progress-fill" class="m3-progress-fill" style="width: 0%"></div>
+              <div class="storage-threshold-marker" title="Kritischer Schwellenwert (90 %)"></div>
+            </div>
+            <div class="storage-meta-row">
+              <span id="storage-details-meta">Key: <code>stempel_tracker_data_v1</code> · 0 SuS · 0 gespeicherte Wochen</span>
+              <span id="storage-estimate-meta"></span>
+            </div>
+          </div>
+
+          <div class="storage-simulation-row">
+            <label class="m3-switch-label" for="toggle-simulate-full-storage">
+              <input type="checkbox" id="toggle-simulate-full-storage" class="m3-switch-input">
+              <span class="m3-switch-track"><span class="m3-switch-thumb"></span></span>
+              <span class="m3-switch-text">Vollen Speicher (≥ 90 % / Schreibschutz) zu Testzwecken simulieren</span>
+            </label>
+          </div>
+        </article>
+
+        <!-- 4. GESPEICHERTE WOCHENERGEBNISSE -->
+        <article class="m3-card">
+          <div class="card-header-row">
+            <div>
+              <h2 class="card-title">Gespeicherte Wochenergebnisse</h2>
+              <p class="card-subtitle">Wähle eine Woche zum Bearbeiten aus oder lösche einzelne Kalenderwochen.</p>
+            </div>
+          </div>
+
+          <div id="saved-weeks-list" class="saved-weeks-list">
+            <!-- Dynamische Liste aller gespeicherten Kalenderwochen -->
+          </div>
+        </article>
+
+        <!-- 5. LOKALE DATENSICHERUNG -->
+        <article class="m3-card">
+          <div class="card-header-row">
+            <div>
+              <h2 class="card-title">Lokale Datensicherung (Export &amp; Import)</h2>
+              <p class="card-subtitle">Sichere alle Einstellungen, SuS und Wochenergebnisse als lokale JSON-Datei auf deinem Gerät.</p>
+            </div>
+          </div>
+
+          <div class="backup-actions-row">
+            <button type="button" id="btn-export-data" class="m3-btn m3-btn-tonal">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+              </svg>
+              <span>JSON-Backup herunterladen</span>
+            </button>
+
+            <label for="input-import-file" class="m3-btn m3-btn-outlined" id="label-import-file" data-write-action="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                <path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/>
+              </svg>
+              <span>JSON-Backup importieren</span>
+            </label>
+            <input type="file" id="input-import-file" accept=".json,application/json" hidden>
+          </div>
+        </article>
+
+        <!-- 6. GEFAHRENZONE: GEZIELTES LÖSCHEN & VOLL-RESET -->
+        <article class="m3-card danger-zone-card">
+          <div class="card-header-row">
+            <div>
+              <h2 class="card-title danger-title">Daten löschen &amp; App zurücksetzen</h2>
+              <p class="card-subtitle">Lösche gezielt nur die Stempel-Daten, die gesamte Klassenliste oder setze die App vollständig zurück.</p>
+            </div>
+          </div>
+
+          <div class="danger-actions-grid">
+            <div class="danger-action-item">
+              <div>
+                <h3 class="danger-item-title">Stempel-Daten löschen</h3>
+                <p class="danger-item-desc">Löscht alle gespeicherten Wochenergebnisse. Deine Schülerinnen und Schüler sowie Einstellungen bleiben erhalten.</p>
+              </div>
+              <button type="button" id="btn-delete-all-records" class="m3-btn m3-btn-outlined-danger">
+                Stempel-Daten löschen
+              </button>
+            </div>
+
+            <div class="danger-action-item">
+              <div>
+                <h3 class="danger-item-title">Schüler komplett löschen</h3>
+                <p class="danger-item-desc">Entfernt alle angelegten Schülerinnen und Schüler aus der Klassenliste (optional inkl. ihrer Wochenhistorie).</p>
+              </div>
+              <button type="button" id="btn-delete-all-students" class="m3-btn m3-btn-outlined-danger">
+                Schüler komplett löschen
+              </button>
+            </div>
+
+            <div class="danger-action-item danger-action-item-full">
+              <div>
+                <h3 class="danger-item-title">Alle App-Daten unwiderruflich löschen</h3>
+                <p class="danger-item-desc">Löscht sämtliche Schülerinnen, Schüler, Stempel-Daten und setzt alle Einstellungen auf Werkseinstellungen zurück.</p>
+              </div>
+              <button type="button" id="btn-reset-all" class="m3-btn m3-btn-error">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11H7v-2h10v2z"/>
+                </svg>
+                <span>Alles zurücksetzen</span>
+              </button>
+            </div>
+          </div>
+        </article>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- =====================================================================
+       MATERIAL 3 DIALOG 1: EINZELNE/N SCHÜLER/IN LÖSCHEN
+       ===================================================================== -->
+  <dialog id="dialog-delete-student" class="m3-dialog" aria-labelledby="dialog-del-student-title">
+    <div class="m3-dialog-surface">
+      <div class="m3-dialog-icon danger-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+          <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+        </svg>
+      </div>
+      <h3 id="dialog-del-student-title" class="m3-dialog-title">Schüler/in löschen?</h3>
+      <p id="dialog-del-student-text" class="m3-dialog-body">
+        Möchtest du diese/n Schüler/in wirklich aus der aktiven Klassenliste entfernen?
+      </p>
+
+      <div class="m3-dialog-options">
+        <label class="m3-radio-option">
+          <input type="radio" name="delete-student-mode" value="keep-history" checked>
+          <div>
+            <strong>Vergangene Wochenhistorie behalten (Empfohlen)</strong>
+            <span>Frühere Wochenergebnisse bleiben mit dem Hinweis „Gelöschter Schüler“ erhalten.</span>
+          </div>
+        </label>
+        <label class="m3-radio-option">
+          <input type="radio" name="delete-student-mode" value="purge-all">
+          <div>
+            <strong>Aus allen gespeicherten Wochen restlos entfernen</strong>
+            <span>Bereinigt auch sämtliche Einträge dieses Schülers aus vergangenen Wochen.</span>
+          </div>
+        </label>
+      </div>
+
+      <div class="m3-dialog-actions">
+        <button type="button" id="btn-cancel-del-student" class="m3-btn m3-btn-text">Abbrechen</button>
+        <button type="button" id="btn-confirm-del-student" class="m3-btn m3-btn-error">Schüler/in löschen</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- =====================================================================
+       MATERIAL 3 DIALOG 2: SCHÜLER/IN BEARBEITEN
+       ===================================================================== -->
+  <dialog id="dialog-edit-student" class="m3-dialog" aria-labelledby="dialog-edit-student-title">
+    <form id="form-edit-student" class="m3-dialog-surface" novalidate>
+      <h3 id="dialog-edit-student-title" class="m3-dialog-title">Schüler/in bearbeiten</h3>
+      <div class="m3-dialog-form-fields">
+        <div class="m3-field-group">
+          <label for="edit-student-name" class="m3-label">Vorname oder Kürzel</label>
+          <input type="text" id="edit-student-name" class="m3-text-input" maxlength="40" required>
+        </div>
+        <div class="m3-field-group">
+          <label for="edit-student-max" class="m3-label">Standard: Max. erreichbare Stempel / Woche</label>
+          <input type="number" id="edit-student-max" class="m3-number-input" min="0.5" max="200" step="0.5" required>
+        </div>
+      </div>
+      <div class="m3-dialog-actions">
+        <button type="button" id="btn-cancel-edit-student" class="m3-btn m3-btn-text">Abbrechen</button>
+        <button type="submit" id="btn-save-edit-student" class="m3-btn m3-btn-filled" data-write-action="true">Änderungen speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- =====================================================================
+       MATERIAL 3 DIALOG 3: EINZELNE WOCHE LÖSCHEN
+       ===================================================================== -->
+  <dialog id="dialog-delete-week" class="m3-dialog" aria-labelledby="dialog-del-week-title">
+    <div class="m3-dialog-surface">
+      <div class="m3-dialog-icon danger-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+          <path d="M19 4h-3.5l-1-1h-5l-1 1H5v2h14V4zM6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12z"/>
+        </svg>
+      </div>
+      <h3 id="dialog-del-week-title" class="m3-dialog-title">Wochenergebnisse löschen?</h3>
+      <p id="dialog-del-week-text" class="m3-dialog-body">
+        Möchtest du alle gespeicherten Stempel-Einträge für diese Kalenderwoche wirklich löschen?
+      </p>
+      <div class="m3-dialog-actions">
+        <button type="button" id="btn-cancel-del-week" class="m3-btn m3-btn-text">Abbrechen</button>
+        <button type="button" id="btn-confirm-del-week" class="m3-btn m3-btn-error">Woche löschen</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- =====================================================================
+       MATERIAL 3 DIALOG 4: NUR STEMPEL-DATEN LÖSCHEN
+       ===================================================================== -->
+  <dialog id="dialog-delete-all-records" class="m3-dialog" aria-labelledby="dialog-del-records-title">
+    <div class="m3-dialog-surface">
+      <div class="m3-dialog-icon danger-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+          <path d="M19 4h-3.5l-1-1h-5l-1 1H5v2h14V4zM6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12z"/>
+        </svg>
+      </div>
+      <h3 id="dialog-del-records-title" class="m3-dialog-title">Alle Stempel-Daten löschen?</h3>
+      <p id="dialog-del-records-text" class="m3-dialog-body">
+        Es werden alle gespeicherten Wochenergebnisse unwiderruflich gelöscht. Deine angelegten Schülerinnen und Schüler bleiben unverändert erhalten.
+      </p>
+      <div class="m3-dialog-actions">
+        <button type="button" id="btn-cancel-del-records" class="m3-btn m3-btn-text">Abbrechen</button>
+        <button type="button" id="btn-confirm-del-records" class="m3-btn m3-btn-error">Stempel-Daten löschen</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- =====================================================================
+       MATERIAL 3 DIALOG 5: ALLE SCHÜLER KOMPLETT LÖSCHEN
+       ===================================================================== -->
+  <dialog id="dialog-delete-all-students" class="m3-dialog" aria-labelledby="dialog-del-all-students-title">
+    <div class="m3-dialog-surface">
+      <div class="m3-dialog-icon danger-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+          <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+        </svg>
+      </div>
+      <h3 id="dialog-del-all-students-title" class="m3-dialog-title">Alle Schülerinnen &amp; Schüler löschen?</h3>
+      <p id="dialog-del-all-students-text" class="m3-dialog-body">
+        Möchtest du die gesamte Klassenliste wirklich komplett löschen?
+      </p>
+
+      <div class="m3-dialog-options">
+        <label class="m3-radio-option">
+          <input type="radio" name="delete-all-students-mode" value="purge-all" checked>
+          <div>
+            <strong>Schüler &amp; zugehörige Stempel-Daten löschen (Sauberer Neustart)</strong>
+            <span>Entfernt alle SuS sowie ihre gespeicherten Wocheneinträge.</span>
+          </div>
+        </label>
+        <label class="m3-radio-option">
+          <input type="radio" name="delete-all-students-mode" value="keep-history">
+          <div>
+            <strong>Nur Klassenliste leeren (Wochenhistorie archivieren)</strong>
+            <span>Vergangene Wochen bleiben mit dem Hinweis „Gelöschter Schüler“ einsehbar.</span>
+          </div>
+        </label>
+      </div>
+
+      <div class="m3-dialog-actions">
+        <button type="button" id="btn-cancel-del-all-students" class="m3-btn m3-btn-text">Abbrechen</button>
+        <button type="button" id="btn-confirm-del-all-students" class="m3-btn m3-btn-error">Schüler komplett löschen</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- =====================================================================
+       MATERIAL 3 DIALOG 6: ZWEISTUFIGER RESET ALLER APP-DATEN
+       ===================================================================== -->
+  <dialog id="dialog-reset-all" class="m3-dialog" aria-labelledby="dialog-reset-title">
+    <div class="m3-dialog-surface">
+      <div class="m3-dialog-icon danger-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+          <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
+        </svg>
+      </div>
+      <h3 id="dialog-reset-title" class="m3-dialog-title">Alle App-Daten unwiderruflich löschen</h3>
+
+      <!-- STUFE 1 -->
+      <div id="reset-stage-1">
+        <p class="m3-dialog-body">
+          <strong>Stufe 1 von 2:</strong> Du bist dabei, den gesamten lokalen Datenbestand (<span id="reset-summary-counts">0 SuS und 0 Wochen</span>) inklusive aller Einstellungen zu löschen.
+        </p>
+        <p class="m3-dialog-body">
+          Dieser Vorgang kann ohne vorheriges JSON-Backup nicht rückgängig gemacht werden.
+        </p>
+        <div class="m3-dialog-actions">
+          <button type="button" id="btn-cancel-reset-1" class="m3-btn m3-btn-text">Abbrechen</button>
+          <button type="button" id="btn-proceed-reset-stage-2" class="m3-btn m3-btn-tonal-error">Weiter zu Stufe 2 →</button>
+        </div>
+      </div>
+
+      <!-- STUFE 2 -->
+      <div id="reset-stage-2" hidden>
+        <p class="m3-dialog-body">
+          <strong>Stufe 2 von 2 (Endgültige Bestätigung):</strong> Bitte bestätige durch Setzen des Hakens, dass alle Schülerinnen, Schüler, Wochenergebnisse und Einstellungen endgültig gelöscht werden sollen.
+        </p>
+        <label class="m3-checkbox-confirm">
+          <input type="checkbox" id="checkbox-confirm-final-reset">
+          <span>Ja, ich möchte alle Daten unwiderruflich löschen.</span>
+        </label>
+        <div class="m3-dialog-actions">
+          <button type="button" id="btn-cancel-reset-2" class="m3-btn m3-btn-text">Abbrechen</button>
+          <button type="button" id="btn-confirm-final-reset" class="m3-btn m3-btn-error" disabled>Endgültig alles löschen</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MATERIAL 3 SNACKBAR FÜR KURZES FEEDBACK -->
+  <div id="m3-snackbar" class="m3-snackbar" role="status" aria-live="polite" hidden>
+    <span id="m3-snackbar-text">Gespeichert</span>
+  </div>
+
+  <script src="./qr.js?v=6"></script>
+  <script src="./app.js?v=6"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1b6b57" />
+      <stop offset="100%" stop-color="#0f4c3c" />
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#a6f2d9" />
+      <stop offset="100%" stop-color="#6dd6b7" />
+    </linearGradient>
+  </defs>
+  <!-- Material You Rounded Squircle Background -->
+  <rect width="512" height="512" rx="116" fill="url(#bgGrad)" />
+  <!-- Outer Stamp Ring -->
+  <circle cx="256" cy="256" r="176" fill="none" stroke="url(#accentGrad)" stroke-width="18" stroke-dasharray="28 16" />
+  <circle cx="256" cy="256" r="144" fill="#f4fbf8" />
+  <!-- Checkmark / Star Stamp Emblem -->
+  <path d="M222 278.5L181.5 238l-22.5 22.5 63 63 132-132-22.5-22.5L222 278.5z" fill="#145c4a" />
+  <!-- 80% Badge Pill at bottom -->
+  <rect x="166" y="344" width="180" height="54" rx="27" fill="#145c4a" />
+  <text x="256" y="380" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="30" font-weight="800" fill="#a6f2d9" text-anchor="middle">≥ 80%</text>
+</svg>
+
