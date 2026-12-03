@@ -5,7 +5,7 @@
  */
 
 const CACHE_NAME = 'stempel-tracker-cache-v7';
-const NETWORK_TIMEOUT_MS = 2500;
+const NETWORK_TIMEOUT_MS = 4000;
 const NETWORK_FAILURE_COOLDOWN_MS = 10000;
 
 const CORE_UPDATE_ASSETS = [
@@ -134,8 +134,8 @@ async function checkForCoreAssetUpdates() {
     try {
       const networkResponse = await fetchWithTimeout(
         assetUrl,
-        { cache: 'no-cache', credentials: 'same-origin' },
-        4000
+        { cache: 'reload', credentials: 'same-origin' },
+        5000
       );
 
       if (!isValidAssetResponse(assetUrl, networkResponse)) {

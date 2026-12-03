@@ -864,7 +864,7 @@
     const numInput = document.getElementById('input-setting-threshold');
 
     if (headerSub) {
-      headerSub.textContent = `Belohnungsstunde · Förderschule (${formatStampNumber(threshold)} %-Ziel)`;
+      headerSub.textContent = `Belohnungsstunde (${formatStampNumber(threshold)} %-Ziel)`;
     }
     if (rewardTitle) {
       rewardTitle.textContent = `Belohnungsstunde (Schwelle ≥ ${formatPercent(threshold)})`;
