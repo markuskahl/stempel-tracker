@@ -89,6 +89,15 @@
   let isInitialized = false;
   let appShellBootstrapped = false;
 
+  // Service Worker & Auto-Update State
+  const UPDATE_RELOAD_STORAGE_KEY = 'stempel_tracker_last_update_reload';
+  const UPDATE_RELOAD_COOLDOWN_MS = 15000;
+  const AUTO_UPDATE_CHECK_INTERVAL_MS = 30000;
+  let swRegistration = null;
+  let isReloadingForUpdate = false;
+  let isUpdateCheckRunning = false;
+  let lastAutoUpdateCheckAt = 0;
+
   // -----------------------------------------------------------------------
   // STANDALONE-ERKENNUNG & INSTALLATIONS-GATE (NUR LOKAL INSTALLIERT)
   // -----------------------------------------------------------------------
@@ -2587,6 +2596,11 @@
       switchTab('settings');
     });
 
+    // App-Aktualisierung (manuelle Prüfung in den Einstellungen)
+    document.getElementById('btn-check-app-update')?.addEventListener('click', () => {
+      checkForAppUpdates({ manual: true });
+    });
+
     // Export / Import / Gezieltes Löschen / Voll-Reset
     document.getElementById('btn-export-data')?.addEventListener('click', exportDataAsJSON);
     document.getElementById('input-import-file')?.addEventListener('change', handleImportJSON);
@@ -2648,28 +2662,248 @@
   }
 
   // -----------------------------------------------------------------------
-  // SERVICE WORKER REGISTRIERUNG (IMMER AKTIV, AUCH IM INSTALLATIONS-GATE!)
+  // SERVICE WORKER REGISTRIERUNG & AUTOMATISCHE APP-UPDATES
   // -----------------------------------------------------------------------
+
+  function showAppUpdateBanner() {
+    const banner = document.getElementById('app-update-banner');
+    if (banner) {
+      banner.hidden = false;
+    }
+  }
+
+  function hideAppUpdateBanner() {
+    const banner = document.getElementById('app-update-banner');
+    if (banner) {
+      banner.hidden = true;
+    }
+  }
+
+  function setUpdateStatusHint(text) {
+    const statusEl = document.getElementById('app-update-status-text');
+    if (statusEl) {
+      statusEl.textContent = text;
+    }
+  }
+
+  function isWithinReloadCooldown() {
+    try {
+      const raw = window.sessionStorage?.getItem(UPDATE_RELOAD_STORAGE_KEY);
+      if (!raw) return false;
+      const lastReloadAt = Number(raw);
+      return Number.isFinite(lastReloadAt) && Date.now() - lastReloadAt < UPDATE_RELOAD_COOLDOWN_MS;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function canAutoReloadNow() {
+    if (isWithinReloadCooldown()) {
+      return false;
+    }
+    if (document.querySelector('dialog[open]')) {
+      return false;
+    }
+    const activeEl = document.activeElement;
+    if (activeEl && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName)) {
+      return false;
+    }
+    return true;
+  }
+
+  function triggerAppReloadForUpdate(force = false) {
+    if (isReloadingForUpdate) {
+      return;
+    }
+    if (!force && !canAutoReloadNow()) {
+      showAppUpdateBanner();
+      setUpdateStatusHint('Update bereit – bitte oben auf „Jetzt aktualisieren“ tippen');
+      return;
+    }
+
+    isReloadingForUpdate = true;
+    try {
+      window.sessionStorage?.setItem(UPDATE_RELOAD_STORAGE_KEY, String(Date.now()));
+    } catch (_) {}
+
+    window.location.reload();
+  }
+
+  function requestSwAssetUpdateCheck() {
+    return new Promise((resolve) => {
+      const worker =
+        (navigator.serviceWorker && navigator.serviceWorker.controller) ||
+        (swRegistration && swRegistration.active);
+
+      if (!worker || typeof MessageChannel === 'undefined') {
+        resolve({ hasUpdates: false, offline: navigator.onLine === false });
+        return;
+      }
+
+      const channel = new MessageChannel();
+      let settled = false;
+
+      const finish = (result) => {
+        if (settled) return;
+        settled = true;
+        resolve(result);
+      };
+
+      const timeoutId = setTimeout(() => {
+        finish({ hasUpdates: false, offline: navigator.onLine === false });
+      }, 6000);
+
+      channel.port1.onmessage = (event) => {
+        clearTimeout(timeoutId);
+        const data = event.data || {};
+        finish({
+          hasUpdates: Boolean(data.hasUpdates),
+          offline: Boolean(data.offline)
+        });
+      };
+
+      try {
+        worker.postMessage({ type: 'CHECK_FOR_UPDATES' }, [channel.port2]);
+      } catch (_) {
+        clearTimeout(timeoutId);
+        finish({ hasUpdates: false, offline: navigator.onLine === false });
+      }
+    });
+  }
+
+  async function checkForAppUpdates(options = {}) {
+    const { manual = false } = options;
+
+    if (isUpdateCheckRunning || isReloadingForUpdate) {
+      return;
+    }
+
+    if (!manual) {
+      if (navigator.onLine === false) {
+        return;
+      }
+      const now = Date.now();
+      if (now - lastAutoUpdateCheckAt < AUTO_UPDATE_CHECK_INTERVAL_MS) {
+        return;
+      }
+      lastAutoUpdateCheckAt = now;
+    }
+
+    if (
+      typeof navigator === 'undefined' ||
+      !('serviceWorker' in navigator) ||
+      (location.protocol !== 'https:' && location.protocol !== 'http:')
+    ) {
+      if (manual) {
+        showSnackbar('Update-Prüfung ist nur über eine Web-Adresse (HTTP/HTTPS) verfügbar.');
+      }
+      return;
+    }
+
+    isUpdateCheckRunning = true;
+    const checkBtn = document.getElementById('btn-check-app-update');
+    if (manual) {
+      if (checkBtn) checkBtn.disabled = true;
+      setUpdateStatusHint('Prüfe auf neue Version …');
+    }
+
+    try {
+      if (swRegistration && typeof swRegistration.update === 'function') {
+        await swRegistration.update().catch(() => {});
+        if (swRegistration.waiting) {
+          swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+          if (manual) {
+            setUpdateStatusHint('Neue Version wird installiert …');
+            showSnackbar('Update gefunden – App wird aktualisiert …');
+          }
+          return;
+        }
+      }
+
+      const result = await requestSwAssetUpdateCheck();
+
+      if (result.hasUpdates) {
+        setUpdateStatusHint('Neue Version gefunden – wird geladen …');
+        if (manual) {
+          showSnackbar('Update gefunden – App wird aktualisiert …');
+          setTimeout(() => triggerAppReloadForUpdate(true), 250);
+        } else {
+          triggerAppReloadForUpdate(false);
+        }
+        return;
+      }
+
+      if (manual) {
+        if (result.offline || navigator.onLine === false) {
+          setUpdateStatusHint('Offline – keine Verbindung zum Server');
+          showSnackbar('Offline – Updates können erst bei Internetverbindung geprüft werden.');
+        } else {
+          const timeStr = new Date().toLocaleTimeString('de-DE', {
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+          setUpdateStatusHint(`Aktuell (geprüft um ${timeStr} Uhr)`);
+          showSnackbar('Deine App ist bereits auf dem neuesten Stand.');
+        }
+      }
+    } finally {
+      isUpdateCheckRunning = false;
+      if (manual && checkBtn) {
+        checkBtn.disabled = false;
+      }
+    }
+  }
 
   function registerServiceWorker() {
     try {
-      if (typeof caches !== 'undefined' && typeof caches.delete === 'function') {
-        caches.delete('stempel-tracker-cache-v1').catch(() => {});
-        caches.delete('stempel-tracker-cache-v2').catch(() => {});
-        caches.delete('stempel-tracker-cache-v3').catch(() => {});
-        caches.delete('stempel-tracker-cache-v4').catch(() => {});
-        caches.delete('stempel-tracker-cache-v5').catch(() => {});
-      }
+      document.getElementById('btn-apply-app-update')?.addEventListener('click', () => {
+        hideAppUpdateBanner();
+        triggerAppReloadForUpdate(true);
+      });
+      document.getElementById('btn-dismiss-app-update')?.addEventListener('click', () => {
+        hideAppUpdateBanner();
+      });
 
       if (
         typeof navigator !== 'undefined' &&
         'serviceWorker' in navigator &&
         (location.protocol === 'https:' || location.protocol === 'http:')
       ) {
+        let hasActiveController = Boolean(navigator.serviceWorker.controller);
+
+        // Sobald ein neuer Service Worker übernimmt, laufende Instanz aktualisieren
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!hasActiveController) {
+            hasActiveController = true;
+            return;
+          }
+          triggerAppReloadForUpdate(false);
+        });
+
+        const attachRegistrationListeners = (reg) => {
+          if (!reg) return;
+          swRegistration = reg;
+
+          if (reg.waiting) {
+            reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+          }
+
+          reg.addEventListener('updatefound', () => {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                newWorker.postMessage({ type: 'SKIP_WAITING' });
+              }
+            });
+          });
+        };
+
         const doRegister = () => {
           navigator.serviceWorker
-            .register('./service-worker.js')
+            .register('./service-worker.js', { updateViaCache: 'none' })
             .then((reg) => {
+              attachRegistrationListeners(reg);
               if (reg && typeof reg.update === 'function') {
                 reg.update().catch(() => {});
               }
@@ -2684,6 +2918,17 @@
         } else {
           window.addEventListener('load', doRegister);
         }
+
+        // Auch wenn eine installierte PWA aus dem Hintergrund zurückkehrt oder wieder online geht:
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            checkForAppUpdates({ manual: false });
+          }
+        });
+
+        window.addEventListener('online', () => {
+          checkForAppUpdates({ manual: false });
+        });
       }
     } catch (_) {}
   }

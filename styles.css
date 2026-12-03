@@ -243,6 +243,78 @@ body {
 }
 
 /* =========================================================================
+   APP-UPDATE-BANNER (PRIMARY CONTAINER)
+   ========================================================================= */
+.m3-update-banner {
+  position: sticky;
+  top: 0;
+  z-index: 990;
+  background-color: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  border-bottom: 1.5px solid var(--md-sys-color-primary);
+  box-shadow: var(--md-sys-elevation-2);
+  padding:
+    calc(10px + env(safe-area-inset-top, 0px))
+    calc(16px + env(safe-area-inset-right, 0px))
+    10px
+    calc(16px + env(safe-area-inset-left, 0px));
+}
+
+.update-banner-inner {
+  max-width: 840px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.update-banner-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  flex-shrink: 0;
+}
+
+.update-banner-content {
+  flex: 1 1 240px;
+}
+
+.update-banner-title {
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.92rem;
+  line-height: 1.3;
+}
+
+.update-banner-subtitle {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  opacity: 0.9;
+}
+
+.update-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.update-check-row {
+  align-items: center;
+}
+
+.update-status-hint {
+  font-size: 0.85rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* =========================================================================
    TOP APP BAR & HEADER
    ========================================================================= */
 .top-app-bar {

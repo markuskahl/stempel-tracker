@@ -12,10 +12,10 @@
   <meta name="description"
     content="Offline-fähige Progressive Web App zur Verwaltung und Auswertung wöchentlicher Verhaltensstempel für die Belohnungsstunde.">
   <title>Stempel-Tracker · Belohnungsstunde</title>
-  <link rel="manifest" href="./manifest.json?v=6">
+  <link rel="manifest" href="./manifest.json?v=7">
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=6">
+  <link rel="stylesheet" href="./styles.css?v=7">
 </head>
 
 <body>
@@ -207,6 +207,33 @@
       </div>
     </div>
   </section>
+
+  <!-- =====================================================================
+       APP-UPDATE-BANNER (Material 3 Primary Container)
+       Wird eingeblendet, wenn eine neue Version verfügbar ist und ein Dialog
+       oder Eingabefeld gerade aktiv ist
+       ===================================================================== -->
+  <div id="app-update-banner" class="m3-update-banner" role="status" aria-live="polite" hidden>
+    <div class="update-banner-inner">
+      <div class="update-banner-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+          <path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
+        </svg>
+      </div>
+      <div class="update-banner-content">
+        <p class="update-banner-title">Neue App-Version verfügbar</p>
+        <p class="update-banner-subtitle">Aktualisiere jetzt, um die neuesten Änderungen direkt zu laden.</p>
+      </div>
+      <div class="update-banner-actions">
+        <button type="button" id="btn-apply-app-update" class="m3-btn m3-btn-filled m3-btn-sm">
+          Jetzt aktualisieren
+        </button>
+        <button type="button" id="btn-dismiss-app-update" class="m3-btn m3-btn-text m3-btn-sm">
+          Später
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- =====================================================================
        KRITISCHES SPEICHER-WARNBANNER (Material 3 Error Container)
@@ -790,7 +817,29 @@
           </div>
         </article>
 
-        <!-- 6. GEFAHRENZONE: GEZIELTES LÖSCHEN & VOLL-RESET -->
+        <!-- 6. APP-AKTUALISIERUNG -->
+        <article class="m3-card">
+          <div class="card-header-row">
+            <div>
+              <h2 class="card-title">App-Aktualisierung</h2>
+              <p class="card-subtitle">Bei bestehender Internetverbindung prüft die App automatisch beim Öffnen auf
+                neue Versionen. Deine lokalen Daten bleiben dabei vollständig erhalten.</p>
+            </div>
+          </div>
+
+          <div class="backup-actions-row update-check-row">
+            <button type="button" id="btn-check-app-update" class="m3-btn m3-btn-tonal">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                <path
+                  d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
+              </svg>
+              <span>Nach Updates suchen</span>
+            </button>
+            <span id="app-update-status-text" class="update-status-hint">Automatische Prüfung aktiv</span>
+          </div>
+        </article>
+
+        <!-- 7. GEFAHRENZONE: GEZIELTES LÖSCHEN & VOLL-RESET -->
         <article class="m3-card danger-zone-card">
           <div class="card-header-row">
             <div>
@@ -1042,8 +1091,8 @@
     <span id="m3-snackbar-text">Gespeichert</span>
   </div>
 
-  <script src="./qr.js?v=6"></script>
-  <script src="./app.js?v=6"></script>
+  <script src="./qr.js?v=7"></script>
+  <script src="./app.js?v=7"></script>
 </body>
 
 </html>
