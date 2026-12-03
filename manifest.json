@@ -1,16 +1,23 @@
 {
   "name": "Stempel-Tracker – Belohnungsstunde",
   "short_name": "Stempel-Tracker",
-  "description": "Offline-fähige PWA zur Verwaltung und 80%-Auswertung wöchentlicher Verhaltensstempel für die Belohnungsstunde (Förderschule Lernen / ESE).",
+  "description": "Offline-fähige PWA zur Verwaltung und 80%-Auswertung wöchentlicher Verhaltensstempel für die Belohnungsstunde.",
   "lang": "de-DE",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",
-  "display_override": ["fullscreen", "standalone"],
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
   "orientation": "any",
   "background_color": "#f5fbf7",
   "theme_color": "#1b6b57",
-  "categories": ["education", "productivity", "utilities"],
+  "categories": [
+    "education",
+    "productivity",
+    "utilities"
+  ],
   "icons": [
     {
       "src": "./icons/icon.svg",
@@ -38,4 +45,3 @@
     }
   ]
 }
-
