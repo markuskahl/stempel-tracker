@@ -921,10 +921,35 @@ canvas {
   color: var(--md-sys-color-on-success-container);
 }
 
-/* Fortschrittsbalken mit 80%-Markierung */
+/* Fortschrittsbalken mit Zielmarkierung & Stempelanzahl */
 .stamp-progress-container {
   position: relative;
-  padding-top: 2px;
+  padding-top: 22px;
+}
+
+.threshold-marker-label {
+  position: absolute;
+  bottom: 13px;
+  left: 80%;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  background-color: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  pointer-events: none;
+  z-index: 3;
+  transition: left 0.2s var(--md-sys-motion-standard), background-color 0.2s var(--md-sys-motion-standard), color 0.2s var(--md-sys-motion-standard), border-color 0.2s var(--md-sys-motion-standard);
+}
+
+.student-stamp-card.is-qualified .threshold-marker-label {
+  background-color: var(--md-sys-color-success-container);
+  color: var(--md-sys-color-on-success-container);
+  border-color: var(--md-sys-color-success);
 }
 
 .m3-progress-track {
@@ -956,9 +981,10 @@ canvas {
   top: 0;
   bottom: 0;
   left: 80%;
+  transform: translateX(-50%);
   width: 2.5px;
   background-color: var(--md-sys-color-on-surface);
-  opacity: 0.65;
+  opacity: 0.8;
   z-index: 2;
 }
 

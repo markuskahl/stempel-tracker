@@ -1011,6 +1011,18 @@
   // UI-RENDERING: HAUPTANSICHT (STEMPELERFASSUNG)
   // -----------------------------------------------------------------------
 
+  function getThresholdMarkerMeta(maxStamps, thresholdPercent) {
+    const needed = Math.max(0, Math.ceil((maxStamps * (thresholdPercent / 100) - 1e-9) * 2) / 2);
+    const labelTranslateX = thresholdPercent >= 96 ? '-100%' : thresholdPercent <= 4 ? '0%' : '-50%';
+    const lineTranslateX = thresholdPercent >= 99.5 ? '-100%' : thresholdPercent <= 0.5 ? '0%' : '-50%';
+    return {
+      needed,
+      neededLabel: formatStampNumber(needed),
+      labelTranslateX,
+      lineTranslateX
+    };
+  }
+
   function updateStudentCardLiveUI(studentId) {
     const card = document.querySelector(`.student-stamp-card[data-student-id="${escapeSelector(studentId)}"]`);
     if (!card) return;
@@ -1030,10 +1042,10 @@
     card.classList.toggle('is-qualified', evalResult.isQualified);
     card.classList.toggle('is-not-qualified', !evalResult.isQualified);
 
-    const neededForThreshold = Math.ceil((evalResult.max * (threshold / 100)) * 2) / 2;
+    const markerMeta = getThresholdMarkerMeta(evalResult.max, threshold);
     const hintEl = card.querySelector('.student-default-hint');
     if (hintEl) {
-      hintEl.innerHTML = `${formatStampNumber(threshold)} %-Ziel: mind. <strong>${formatStampNumber(neededForThreshold)}</strong> von ${formatStampNumber(evalResult.max)} Stempeln`;
+      hintEl.innerHTML = `${formatStampNumber(threshold)} %-Ziel: mind. <strong>${markerMeta.neededLabel}</strong> von ${formatStampNumber(evalResult.max)} Stempeln`;
     }
 
     const statusChip = card.querySelector('[data-role="status-chip"]');
@@ -1057,14 +1069,28 @@
       }
     }
 
+    const progressContainer = card.querySelector('.stamp-progress-container');
+    if (progressContainer) {
+      progressContainer.title = `Fortschritt: ${formatPercent(evalResult.percent)} (Zielmarke: ${markerMeta.neededLabel} Stempel / ${formatStampNumber(threshold)} %)`;
+    }
+
     const progressFill = card.querySelector('[data-role="progress-fill"]');
     if (progressFill) {
       progressFill.style.width = `${Math.min(100, Math.max(0, evalResult.percent))}%`;
     }
 
+    const thresholdLabel = card.querySelector('[data-role="threshold-label"]');
+    if (thresholdLabel) {
+      thresholdLabel.textContent = markerMeta.neededLabel;
+      thresholdLabel.style.left = `${threshold}%`;
+      thresholdLabel.style.transform = `translateX(${markerMeta.labelTranslateX})`;
+    }
+
     const thresholdMarker = card.querySelector('.threshold-marker-80');
     if (thresholdMarker) {
       thresholdMarker.style.left = `${threshold}%`;
+      thresholdMarker.style.transform = `translateX(${markerMeta.lineTranslateX})`;
+      thresholdMarker.title = `Zielmarke: mind. ${markerMeta.neededLabel} Stempel (${formatStampNumber(threshold)} %)`;
     }
 
     const maxInput = card.querySelector('[data-role="input-max"]');
@@ -1175,7 +1201,7 @@
         const entry = getStudentEntryForWeek(student, currentWeekKey);
         const evalResult = evaluateStamps(entry.earnedStamps, entry.maxStamps);
         const isModifiedMax = evalResult.max !== roundToHalf(student.defaultMaxStamps);
-        const neededForThreshold = Math.ceil((evalResult.max * (threshold / 100)) * 2) / 2;
+        const markerMeta = getThresholdMarkerMeta(evalResult.max, threshold);
 
         const statusChipHTML = evalResult.isQualified
           ? `
@@ -1203,17 +1229,18 @@
                 <div>
                   <h3 class="student-name-heading">${escapeHTML(student.name)}</h3>
                   <p class="student-default-hint">
-                    ${formatStampNumber(threshold)} %-Ziel: mind. <strong>${formatStampNumber(neededForThreshold)}</strong> von ${formatStampNumber(evalResult.max)} Stempeln
+                    ${formatStampNumber(threshold)} %-Ziel: mind. <strong>${markerMeta.neededLabel}</strong> von ${formatStampNumber(evalResult.max)} Stempeln
                   </p>
                 </div>
               </div>
               ${statusChipHTML}
             </div>
 
-            <div class="stamp-progress-container" title="Fortschritt: ${formatPercent(evalResult.percent)} (Markierung bei ${formatStampNumber(threshold)} %)">
+            <div class="stamp-progress-container" title="Fortschritt: ${formatPercent(evalResult.percent)} (Zielmarke: ${markerMeta.neededLabel} Stempel / ${formatStampNumber(threshold)} %)">
+              <span class="threshold-marker-label" data-role="threshold-label" style="left: ${threshold}%; transform: translateX(${markerMeta.labelTranslateX})">${markerMeta.neededLabel}</span>
               <div class="m3-progress-track">
                 <div class="m3-progress-fill" data-role="progress-fill" style="width: ${Math.min(100, Math.max(0, evalResult.percent))}%"></div>
-                <div class="threshold-marker-80" style="left: ${threshold}%" title="${formatStampNumber(threshold)} %-Zielmarke"></div>
+                <div class="threshold-marker-80" style="left: ${threshold}%; transform: translateX(${markerMeta.lineTranslateX})" title="Zielmarke: mind. ${markerMeta.neededLabel} Stempel (${formatStampNumber(threshold)} %)"></div>
               </div>
             </div>
 
