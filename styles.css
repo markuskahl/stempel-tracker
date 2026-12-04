@@ -146,6 +146,7 @@ html {
   background-color: var(--md-sys-color-background);
   -webkit-tap-highlight-color: transparent;
   scroll-behavior: smooth;
+  overscroll-behavior-y: none;
 }
 
 body {
@@ -154,6 +155,7 @@ body {
   min-height: 100dvh;
   background-color: var(--md-sys-color-background);
   color: var(--md-sys-color-on-background);
+  overscroll-behavior-y: none;
   transition: background-color 0.2s var(--md-sys-motion-standard), color 0.2s var(--md-sys-motion-standard);
 }
 
