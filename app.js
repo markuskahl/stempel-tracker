@@ -88,6 +88,7 @@
   let snackbarTimeout = null;
   let isInitialized = false;
   let appShellBootstrapped = false;
+  let isInternalClipboardCopy = false;
 
   // Service Worker & Auto-Update State
   const UPDATE_RELOAD_STORAGE_KEY = 'stempel_tracker_last_update_reload';
@@ -1522,11 +1523,14 @@
       ta.style.opacity = '0';
       document.body.appendChild(ta);
       ta.select();
+      isInternalClipboardCopy = true;
       document.execCommand('copy');
+      isInternalClipboardCopy = false;
       document.body.removeChild(ta);
       showSnackbar(successMsg);
     } catch (_) {
-      showSnackbar('Kopieren fehlgeschlagen. Bitte Adresse manuell markieren.');
+      isInternalClipboardCopy = false;
+      showSnackbar('Kopieren in die Zwischenablage nicht möglich.');
     }
   }
 
@@ -2951,10 +2955,42 @@
     renderSettingsView();
   }
 
+  function attachCopyAndGraphicProtection() {
+    const isEditableTarget = (target) => {
+      const el = target && target.nodeType === 1 ? target : target?.parentElement;
+      return Boolean(el && el.closest('input, textarea, [contenteditable="true"]'));
+    };
+
+    document.addEventListener('copy', (e) => {
+      if (!isInternalClipboardCopy && !isEditableTarget(e.target)) {
+        e.preventDefault();
+      }
+    });
+
+    document.addEventListener('cut', (e) => {
+      if (!isEditableTarget(e.target)) {
+        e.preventDefault();
+      }
+    });
+
+    document.addEventListener('dragstart', (e) => {
+      if (!isEditableTarget(e.target)) {
+        e.preventDefault();
+      }
+    });
+
+    document.addEventListener('contextmenu', (e) => {
+      if (!isEditableTarget(e.target)) {
+        e.preventDefault();
+      }
+    });
+  }
+
   function initApp() {
     if (isInitialized) return;
     isInitialized = true;
 
+    attachCopyAndGraphicProtection();
     initTheme();
     registerServiceWorker();
     attachGateListeners();

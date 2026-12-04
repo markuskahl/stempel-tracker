@@ -145,6 +145,9 @@ html {
   color: var(--md-sys-color-on-background);
   background-color: var(--md-sys-color-background);
   -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
   scroll-behavior: smooth;
   overscroll-behavior-y: none;
 }
@@ -155,8 +158,31 @@ body {
   min-height: 100dvh;
   background-color: var(--md-sys-color-background);
   color: var(--md-sys-color-on-background);
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
   overscroll-behavior-y: none;
   transition: background-color 0.2s var(--md-sys-motion-standard), color 0.2s var(--md-sys-motion-standard);
+}
+
+/* Textauswahl nur in echten Eingabefeldern erlauben */
+input,
+textarea,
+[contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+/* Grafiken & Icons vor Markieren, Ziehen und Kontextmenü-Kopieren schützen */
+img,
+svg,
+canvas {
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  pointer-events: none;
 }
 
 /* App Shell Layout: Mobile-First & Vollbild-Safe-Areas, max-width 840px zentriert auf Desktop */
