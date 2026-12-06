@@ -99,6 +99,19 @@
   let isUpdateCheckRunning = false;
   let lastAutoUpdateCheckAt = 0;
 
+  // Auswertungs-Diagramm (Aktienkurs-Verlauf pro Schüler/in)
+  const CHART_RANGES = [
+    { id: '2w', label: '2W', weeks: 2, title: 'Letzte 2 Wochen' },
+    { id: '4w', label: '4W', weeks: 4, title: 'Letzte 4 Wochen' },
+    { id: '3m', label: '3M', weeks: 13, title: 'Letzte 3 Monate' },
+    { id: '6m', label: '6M', weeks: 26, title: 'Letzte 6 Monate' },
+    { id: '1y', label: '1J', weeks: 52, title: 'Letztes Jahr' },
+    { id: 'max', label: 'Max', weeks: null, title: 'Maximaler Zeitraum' }
+  ];
+  const expandedChartStudentIds = new Set();
+  const studentChartPrefs = new Map(); // studentId -> { range: '4w', metric: 'percent' }
+  const renderedChartLookup = new Map(); // studentId -> { points, metric, threshold, defaultReadoutHTML, svgWidth }
+
   // -----------------------------------------------------------------------
   // STANDALONE-ERKENNUNG & INSTALLATIONS-GATE (NUR LOKAL INSTALLIERT)
   // -----------------------------------------------------------------------
@@ -1008,6 +1021,547 @@
   }
 
   // -----------------------------------------------------------------------
+  // AUSWERTUNGS-DIAGRAMM (AKTIENKURS-VERLAUF PRO SCHÜLER/IN)
+  // -----------------------------------------------------------------------
+
+  function getStudentChartPref(studentId) {
+    if (!studentChartPrefs.has(studentId)) {
+      studentChartPrefs.set(studentId, { range: '4w', metric: 'percent' });
+    }
+    return studentChartPrefs.get(studentId);
+  }
+
+  function getAllRecordedPointsForStudent(student) {
+    const threshold = getQualificationThreshold();
+    const recordsObj = appData.records || {};
+    const sortedWeekKeys = Object.keys(recordsObj).sort();
+    const points = [];
+
+    for (const wk of sortedWeekKeys) {
+      const rec = recordsObj[wk];
+      const rawEntry = rec && rec.entries && rec.entries[student.id];
+      if (!rawEntry) continue;
+
+      const evalResult = evaluateStamps(rawEntry.earnedStamps, rawEntry.maxStamps);
+      const meta = getWeekMeta(wk);
+      const markerMeta = getThresholdMarkerMeta(evalResult.max, threshold);
+
+      points.push({
+        weekKey: wk,
+        kwTitle: meta.kwTitle,
+        shortRange: meta.shortRange,
+        earned: evalResult.earned,
+        max: evalResult.max,
+        percent: evalResult.percent,
+        isQualified: evalResult.isQualified,
+        neededStamps: markerMeta.needed
+      });
+    }
+
+    return points;
+  }
+
+  function getFilteredChartData(student, rangeId) {
+    const allPoints = getAllRecordedPointsForStudent(student);
+    const rangeDef = CHART_RANGES.find((r) => r.id === rangeId) || CHART_RANGES[1];
+
+    if (allPoints.length === 0) {
+      return { allPoints, points: [], rangeDef };
+    }
+
+    if (!rangeDef.weeks) {
+      return { allPoints, points: allPoints, rangeDef };
+    }
+
+    // Anker-Woche: aktuelle Woche falls erfasst, sonst letzte erfasste Woche <= currentWeekKey
+    let anchorWeekKey = currentWeekKey;
+    const hasCurrentEntry = Boolean(appData.records?.[currentWeekKey]?.entries?.[student.id]);
+    if (!hasCurrentEntry) {
+      const priorOrEqual = allPoints.filter((p) => p.weekKey <= currentWeekKey);
+      if (priorOrEqual.length > 0) {
+        anchorWeekKey = priorOrEqual[priorOrEqual.length - 1].weekKey;
+      } else {
+        anchorWeekKey = allPoints[allPoints.length - 1].weekKey;
+      }
+    }
+
+    const startWeekKey = shiftWeekKey(anchorWeekKey, -(rangeDef.weeks - 1));
+    const filtered = allPoints.filter(
+      (p) => p.weekKey >= startWeekKey && p.weekKey <= anchorWeekKey
+    );
+
+    return { allPoints, points: filtered, rangeDef };
+  }
+
+  function getStudentQuickChartBadgeText(student) {
+    const allPoints = getAllRecordedPointsForStudent(student);
+    if (allPoints.length === 0) {
+      return 'Verlauf anzeigen';
+    }
+    const avgPercent =
+      allPoints.reduce((acc, p) => acc + p.percent, 0) / allPoints.length;
+    const weeksLabel = allPoints.length === 1 ? '1 Wo.' : `${allPoints.length} Wo.`;
+    return `${weeksLabel} · Ø ${formatPercent(avgPercent)}`;
+  }
+
+  function buildPointReadoutHTML(pt, metric, threshold) {
+    const primaryVal =
+      metric === 'percent'
+        ? formatPercent(pt.percent)
+        : `${formatStampNumber(pt.earned)} Stempel`;
+    const secondaryVal =
+      metric === 'percent'
+        ? `${formatStampNumber(pt.earned)} / ${formatStampNumber(pt.max)} Stempel (Ziel ≥ ${formatStampNumber(pt.neededStamps)})`
+        : `von ${formatStampNumber(pt.max)} erreichbaren (${formatPercent(pt.percent)} · Ziel ≥ ${formatStampNumber(threshold)} %)`;
+
+    const badgeClass = pt.isQualified ? 'chart-delta-up' : 'chart-delta-down';
+    const badgeText = pt.isQualified ? 'Dabei' : 'Nicht dabei';
+
+    return `
+      <div class="chart-readout-main">
+        <span class="chart-price-value">${escapeHTML(primaryVal)}</span>
+        <span class="chart-delta-pill ${badgeClass}">${badgeText}</span>
+      </div>
+      <p class="chart-readout-sub">
+        <strong>${escapeHTML(pt.kwTitle)}</strong> (${escapeHTML(pt.shortRange)}) · ${escapeHTML(secondaryVal)}
+      </p>
+    `;
+  }
+
+  function buildSummaryReadoutHTML(points, metric, rangeDef) {
+    const latest = points[points.length - 1];
+    const first = points[0];
+
+    const primaryVal =
+      metric === 'percent'
+        ? formatPercent(latest.percent)
+        : `${formatStampNumber(latest.earned)} Stempel`;
+
+    let deltaHTML = '';
+    if (points.length >= 2) {
+      const rawDiff =
+        metric === 'percent'
+          ? latest.percent - first.percent
+          : roundToHalf(latest.earned - first.earned);
+
+      const absFormatted =
+        metric === 'percent'
+          ? `${Math.abs(rawDiff).toFixed(1).replace('.', ',')} %-Pkt.`
+          : `${formatStampNumber(Math.abs(rawDiff))} Stempel`;
+
+      if (rawDiff > 0.04) {
+        deltaHTML = `<span class="chart-delta-pill chart-delta-up" title="Veränderung seit ${escapeHTML(first.kwTitle)}">▲ +${absFormatted}</span>`;
+      } else if (rawDiff < -0.04) {
+        deltaHTML = `<span class="chart-delta-pill chart-delta-down" title="Veränderung seit ${escapeHTML(first.kwTitle)}">▼ −${absFormatted}</span>`;
+      } else {
+        deltaHTML = `<span class="chart-delta-pill chart-delta-flat" title="Unverändert seit ${escapeHTML(first.kwTitle)}">• ±0,0</span>`;
+      }
+    } else {
+      const singleClass = latest.isQualified ? 'chart-delta-up' : 'chart-delta-down';
+      deltaHTML = `<span class="chart-delta-pill ${singleClass}">${latest.isQualified ? 'Dabei' : 'Nicht dabei'}</span>`;
+    }
+
+    const secondaryDetail =
+      metric === 'percent'
+        ? `Aktuell: ${formatStampNumber(latest.earned)} / ${formatStampNumber(latest.max)} Stempel (${escapeHTML(latest.kwTitle)}) · ${escapeHTML(rangeDef.title)}`
+        : `Aktuell: ${formatPercent(latest.percent)} in ${escapeHTML(latest.kwTitle)} · ${escapeHTML(rangeDef.title)}`;
+
+    return `
+      <div class="chart-readout-main">
+        <span class="chart-price-value">${escapeHTML(primaryVal)}</span>
+        ${deltaHTML}
+      </div>
+      <p class="chart-readout-sub">${secondaryDetail}</p>
+    `;
+  }
+
+  function buildStudentChartPanelHTML(student) {
+    const pref = getStudentChartPref(student.id);
+    const threshold = getQualificationThreshold();
+    const { allPoints, points, rangeDef } = getFilteredChartData(student, pref.range);
+    const metric = pref.metric;
+
+    const rangeButtonsHTML = CHART_RANGES.map(
+      (r) => `
+        <button
+          type="button"
+          class="chart-range-btn ${r.id === pref.range ? 'active' : ''}"
+          data-action="set-chart-range"
+          data-range="${r.id}"
+          title="${escapeHTML(r.title)}"
+          aria-pressed="${r.id === pref.range ? 'true' : 'false'}"
+        >${escapeHTML(r.label)}</button>
+      `
+    ).join('');
+
+    const metricToggleHTML = `
+      <div class="chart-metric-switch" role="group" aria-label="Darstellungseinheit wählen">
+        <button
+          type="button"
+          class="chart-metric-btn ${metric === 'percent' ? 'active' : ''}"
+          data-action="set-chart-metric"
+          data-metric="percent"
+          aria-pressed="${metric === 'percent' ? 'true' : 'false'}"
+        >Quote (%)</button>
+        <button
+          type="button"
+          class="chart-metric-btn ${metric === 'stamps' ? 'active' : ''}"
+          data-action="set-chart-metric"
+          data-metric="stamps"
+          aria-pressed="${metric === 'stamps' ? 'true' : 'false'}"
+        >Stempel</button>
+      </div>
+    `;
+
+    if (points.length === 0) {
+      renderedChartLookup.delete(student.id);
+      const emptyMsg =
+        allPoints.length === 0
+          ? `Für ${escapeHTML(student.name)} sind noch keine Wochenergebnisse gespeichert. Sobald Stempel eingetragen werden, entsteht hier automatisch die Verlaufskurve.`
+          : `Im Zeitraum „${escapeHTML(rangeDef.title)}“ liegen keine Einträge vor (${allPoints.length} Woche${allPoints.length === 1 ? '' : 'n'} insgesamt gespeichert). Wähle z. B. „Max“ für die gesamte Historie.`;
+
+      return `
+        <div class="student-chart-inner">
+          <div class="chart-toolbar-row">
+            <div class="chart-range-pills" role="group" aria-label="Zeitraum wählen">
+              ${rangeButtonsHTML}
+            </div>
+            ${metricToggleHTML}
+          </div>
+          <div class="chart-empty-box">
+            <p>${emptyMsg}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    const SVG_WIDTH = 580;
+    const SVG_HEIGHT = 205;
+    const PAD_LEFT = 46;
+    const PAD_RIGHT = 16;
+    const PAD_TOP = 18;
+    const PAD_BOTTOM = 28;
+    const PLOT_WIDTH = SVG_WIDTH - PAD_LEFT - PAD_RIGHT;
+    const PLOT_HEIGHT = SVG_HEIGHT - PAD_TOP - PAD_BOTTOM;
+    const PLOT_BOTTOM = PAD_TOP + PLOT_HEIGHT;
+
+    let yMax = 100;
+    if (metric === 'stamps') {
+      const rawMax = Math.max(
+        roundToHalf(student.defaultMaxStamps || 25),
+        ...points.map((p) => Math.max(p.max, p.earned, p.neededStamps)),
+        5
+      );
+      yMax = rawMax <= 10 ? Math.ceil(rawMax) : Math.ceil(rawMax / 5) * 5;
+    }
+
+    const yForVal = (val) => {
+      const clamped = Math.min(yMax, Math.max(0, val));
+      return Number((PAD_TOP + PLOT_HEIGHT * (1 - clamped / yMax)).toFixed(2));
+    };
+
+    const innerLeft = PAD_LEFT + 10;
+    const innerWidth = PLOT_WIDTH - 20;
+
+    const plottedPoints = points.map((pt, idx) => {
+      const x =
+        points.length === 1
+          ? Number((PAD_LEFT + PLOT_WIDTH / 2).toFixed(2))
+          : Number((innerLeft + (idx / (points.length - 1)) * innerWidth).toFixed(2));
+      const val = metric === 'percent' ? pt.percent : pt.earned;
+      const y = yForVal(val);
+      return {
+        ...pt,
+        x,
+        y,
+        val
+      };
+    });
+
+    // Horizontale Hilfslinien & Y-Achsen-Beschriftung
+    const gridTicks =
+      metric === 'percent'
+        ? [0, 50, 100].filter((t) => Math.abs(t - threshold) >= 11 || t === 0 || t === 100)
+        : [0, roundToHalf(yMax / 2), yMax];
+
+    const gridLinesSVG = gridTicks
+      .map((tick) => {
+        const y = yForVal(tick);
+        const showLabel =
+          metric !== 'percent' || Math.abs(tick - threshold) >= 9;
+        const labelText =
+          metric === 'percent' ? `${tick} %` : formatStampNumber(tick);
+        return `
+          <line x1="${PAD_LEFT}" y1="${y}" x2="${SVG_WIDTH - PAD_RIGHT}" y2="${y}" class="chart-grid-line" />
+          ${showLabel ? `<text x="${PAD_LEFT - 7}" y="${y + 4}" text-anchor="end" class="chart-axis-text">${escapeHTML(labelText)}</text>` : ''}
+        `;
+      })
+      .join('');
+
+    // Ziel-Linie (Schwelle in % bzw. benötigte Stempel)
+    let targetLineSVG = '';
+    if (metric === 'percent') {
+      const yTarget = yForVal(threshold);
+      targetLineSVG = `
+        <line x1="${PAD_LEFT}" y1="${yTarget}" x2="${SVG_WIDTH - PAD_RIGHT}" y2="${yTarget}" class="chart-target-line" />
+        <text x="${PAD_LEFT - 7}" y="${yTarget + 4}" text-anchor="end" class="chart-target-text">${escapeHTML(formatStampNumber(threshold))} %</text>
+      `;
+    } else {
+      const allSameNeed = plottedPoints.every(
+        (p) => Math.abs(p.neededStamps - plottedPoints[0].neededStamps) < 0.01
+      );
+      if (allSameNeed || plottedPoints.length === 1) {
+        const yTarget = yForVal(plottedPoints[0].neededStamps);
+        targetLineSVG = `
+          <line x1="${PAD_LEFT}" y1="${yTarget}" x2="${SVG_WIDTH - PAD_RIGHT}" y2="${yTarget}" class="chart-target-line" />
+          <text x="${SVG_WIDTH - PAD_RIGHT - 2}" y="${Math.max(PAD_TOP + 10, yTarget - 5)}" text-anchor="end" class="chart-target-text">Ziel: ${escapeHTML(formatStampNumber(plottedPoints[0].neededStamps))}</text>
+        `;
+      } else {
+        const targetPath = plottedPoints
+          .map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x},${yForVal(p.neededStamps)}`)
+          .join(' ');
+        targetLineSVG = `<path d="${targetPath}" fill="none" class="chart-target-line" />`;
+      }
+    }
+
+    // X-Achsen-Labels (maximal 6 gleichmäßig verteilte Labels gegen Überlappung)
+    const xLabelIndices = new Set();
+    if (plottedPoints.length <= 6) {
+      plottedPoints.forEach((_, idx) => xLabelIndices.add(idx));
+    } else {
+      const maxLabels = 6;
+      for (let k = 0; k < maxLabels; k++) {
+        const idx = Math.round((k / (maxLabels - 1)) * (plottedPoints.length - 1));
+        xLabelIndices.add(idx);
+      }
+    }
+
+    const xLabelsSVG = Array.from(xLabelIndices)
+      .sort((a, b) => a - b)
+      .map((idx) => {
+        const pt = plottedPoints[idx];
+        return `<text x="${pt.x}" y="${SVG_HEIGHT - 7}" text-anchor="middle" class="chart-axis-text">${escapeHTML(pt.kwTitle)}</text>`;
+      })
+      .join('');
+
+    // Aktienkurs-Fläche & Kurve
+    const latestPoint = plottedPoints[plottedPoints.length - 1];
+    const isPositiveOverall = latestPoint.isQualified;
+    const safeGradId = `chart-grad-${String(student.id).replace(/[^a-zA-Z0-9_-]/g, '')}`;
+    const strokeColor = isPositiveOverall ? 'var(--md-sys-color-success)' : '#c95d3f';
+    const stopColorStyle = isPositiveOverall
+      ? 'stop-color: var(--md-sys-color-success)'
+      : 'stop-color: #c95d3f';
+
+    let curveAndAreaSVG = '';
+    if (plottedPoints.length >= 2) {
+      const linePath = plottedPoints
+        .map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x},${p.y}`)
+        .join(' ');
+      const firstX = plottedPoints[0].x;
+      const lastX = latestPoint.x;
+      const areaPath = `${linePath} L${lastX},${PLOT_BOTTOM} L${firstX},${PLOT_BOTTOM} Z`;
+
+      curveAndAreaSVG = `
+        <path d="${areaPath}" fill="url(#${safeGradId})" />
+        <path d="${linePath}" fill="none" stroke="${strokeColor}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+      `;
+    } else {
+      curveAndAreaSVG = `
+        <line x1="${PAD_LEFT}" y1="${latestPoint.y}" x2="${SVG_WIDTH - PAD_RIGHT}" y2="${latestPoint.y}" stroke="${strokeColor}" stroke-width="1.5" stroke-opacity="0.3" />
+      `;
+    }
+
+    // Datenpunkte
+    const dotRadius = plottedPoints.length <= 12 ? 4.3 : plottedPoints.length <= 26 ? 3.1 : 0;
+    const dotsSVG =
+      dotRadius > 0
+        ? plottedPoints
+            .map((p) => {
+              const fill = p.isQualified ? 'var(--md-sys-color-success)' : '#c95d3f';
+              return `<circle cx="${p.x}" cy="${p.y}" r="${dotRadius}" fill="${fill}" class="chart-data-dot" />`;
+            })
+            .join('')
+        : `<circle cx="${latestPoint.x}" cy="${latestPoint.y}" r="4.2" fill="${strokeColor}" class="chart-data-dot" />`;
+
+    // Kennzahlen für den gewählten Zeitraum berechnen
+    const values = plottedPoints.map((p) => p.val);
+    const avgVal = values.reduce((a, b) => a + b, 0) / values.length;
+    let maxPt = plottedPoints[0];
+    let minPt = plottedPoints[0];
+    let qualifiedCount = 0;
+
+    for (const p of plottedPoints) {
+      if (p.val >= maxPt.val) maxPt = p;
+      if (p.val <= minPt.val) minPt = p;
+      if (p.isQualified) qualifiedCount += 1;
+    }
+
+    const fmtVal = (v) =>
+      metric === 'percent' ? formatPercent(v) : `${formatStampNumber(v)}`;
+
+    const defaultReadoutHTML = buildSummaryReadoutHTML(plottedPoints, metric, rangeDef);
+
+    renderedChartLookup.set(student.id, {
+      points: plottedPoints,
+      metric,
+      threshold,
+      defaultReadoutHTML,
+      svgWidth: SVG_WIDTH
+    });
+
+    return `
+      <div class="student-chart-inner">
+        <div class="chart-header-row">
+          <div class="chart-readout-box" data-role="chart-readout">
+            ${defaultReadoutHTML}
+          </div>
+          ${metricToggleHTML}
+        </div>
+
+        <div class="chart-range-pills" role="group" aria-label="Zeitraum wählen">
+          ${rangeButtonsHTML}
+        </div>
+
+        <div
+          class="student-chart-canvas-wrap"
+          data-role="chart-interactive"
+          data-student-id="${escapeHTML(student.id)}"
+          title="Tippen oder ziehen, um einzelne Kalenderwochen im Detail zu prüfen"
+        >
+          <svg
+            viewBox="0 0 ${SVG_WIDTH} ${SVG_HEIGHT}"
+            class="student-chart-svg"
+            role="img"
+            aria-label="Auswertungs-Diagramm für ${escapeHTML(student.name)}"
+          >
+            <defs>
+              <linearGradient id="${safeGradId}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" style="${stopColorStyle}; stop-opacity: 0.28" />
+                <stop offset="100%" style="${stopColorStyle}; stop-opacity: 0.0" />
+              </linearGradient>
+            </defs>
+            ${gridLinesSVG}
+            ${targetLineSVG}
+            ${curveAndAreaSVG}
+            <line data-role="crosshair-line" x1="0" y1="${PAD_TOP}" x2="0" y2="${PLOT_BOTTOM}" class="chart-crosshair-line" hidden />
+            ${dotsSVG}
+            <circle data-role="crosshair-dot" cx="0" cy="0" r="6.2" class="chart-crosshair-dot" hidden />
+            ${xLabelsSVG}
+          </svg>
+        </div>
+
+        ${plottedPoints.length === 1 ? '<p class="chart-single-point-hint">1 erfasste Woche im Zeitraum – ab 2 Wochen wird die Kurslinie verbunden.</p>' : ''}
+
+        <div class="chart-kpi-grid">
+          <div class="chart-kpi-item">
+            <span class="chart-kpi-label">Ø Schnitt</span>
+            <strong class="chart-kpi-val">${escapeHTML(fmtVal(avgVal))}</strong>
+          </div>
+          <div class="chart-kpi-item">
+            <span class="chart-kpi-label">Hoch (${escapeHTML(maxPt.kwTitle)})</span>
+            <strong class="chart-kpi-val">${escapeHTML(fmtVal(maxPt.val))}</strong>
+          </div>
+          <div class="chart-kpi-item">
+            <span class="chart-kpi-label">Tief (${escapeHTML(minPt.kwTitle)})</span>
+            <strong class="chart-kpi-val">${escapeHTML(fmtVal(minPt.val))}</strong>
+          </div>
+          <div class="chart-kpi-item">
+            <span class="chart-kpi-label">Belohnung</span>
+            <strong class="chart-kpi-val">${qualifiedCount} / ${plottedPoints.length} dabei</strong>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function refreshStudentChartInCard(card, student) {
+    if (!card || !student) return;
+    const isExpanded = expandedChartStudentIds.has(student.id);
+    const toggleBtn = card.querySelector('[data-action="toggle-student-chart"]');
+    const badgeEl = card.querySelector('[data-role="chart-toggle-badge"]');
+    const panelEl = card.querySelector('[data-role="chart-panel"]');
+
+    if (badgeEl) {
+      badgeEl.textContent = getStudentQuickChartBadgeText(student);
+    }
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+      toggleBtn.classList.toggle('is-open', isExpanded);
+    }
+    if (panelEl) {
+      panelEl.hidden = !isExpanded;
+      if (isExpanded) {
+        panelEl.innerHTML = buildStudentChartPanelHTML(student);
+      } else {
+        panelEl.innerHTML = '';
+        renderedChartLookup.delete(student.id);
+      }
+    }
+  }
+
+  function inspectChartPointAtClientX(wrapEl, clientX) {
+    const studentId = wrapEl?.dataset?.studentId;
+    if (!studentId || !renderedChartLookup.has(studentId)) return;
+
+    const chartData = renderedChartLookup.get(studentId);
+    if (!chartData || chartData.points.length === 0) return;
+
+    const rect = wrapEl.getBoundingClientRect();
+    if (!rect.width) return;
+
+    const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+    const svgX = ratio * chartData.svgWidth;
+
+    let nearest = chartData.points[0];
+    let minDist = Math.abs(nearest.x - svgX);
+    for (let i = 1; i < chartData.points.length; i++) {
+      const d = Math.abs(chartData.points[i].x - svgX);
+      if (d < minDist) {
+        minDist = d;
+        nearest = chartData.points[i];
+      }
+    }
+
+    const lineEl = wrapEl.querySelector('[data-role="crosshair-line"]');
+    const dotEl = wrapEl.querySelector('[data-role="crosshair-dot"]');
+    const card = wrapEl.closest('.student-stamp-card');
+    const readoutEl = card?.querySelector('[data-role="chart-readout"]');
+
+    if (lineEl) {
+      lineEl.setAttribute('x1', String(nearest.x));
+      lineEl.setAttribute('x2', String(nearest.x));
+      lineEl.removeAttribute('hidden');
+    }
+    if (dotEl) {
+      dotEl.setAttribute('cx', String(nearest.x));
+      dotEl.setAttribute('cy', String(nearest.y));
+      dotEl.style.fill = nearest.isQualified ? 'var(--md-sys-color-success)' : '#c95d3f';
+      dotEl.removeAttribute('hidden');
+    }
+    if (readoutEl) {
+      readoutEl.innerHTML = buildPointReadoutHTML(nearest, chartData.metric, chartData.threshold);
+    }
+  }
+
+  function clearChartPointInspection(wrapEl) {
+    const studentId = wrapEl?.dataset?.studentId;
+    if (!studentId || !renderedChartLookup.has(studentId)) return;
+
+    const chartData = renderedChartLookup.get(studentId);
+    const lineEl = wrapEl.querySelector('[data-role="crosshair-line"]');
+    const dotEl = wrapEl.querySelector('[data-role="crosshair-dot"]');
+    const card = wrapEl.closest('.student-stamp-card');
+    const readoutEl = card?.querySelector('[data-role="chart-readout"]');
+
+    if (lineEl) lineEl.setAttribute('hidden', 'hidden');
+    if (dotEl) dotEl.setAttribute('hidden', 'hidden');
+    if (readoutEl && chartData) {
+      readoutEl.innerHTML = chartData.defaultReadoutHTML;
+    }
+  }
+
+  // -----------------------------------------------------------------------
   // UI-RENDERING: HAUPTANSICHT (STEMPELERFASSUNG)
   // -----------------------------------------------------------------------
 
@@ -1122,6 +1676,8 @@
     if (earnedMinusBtn) earnedMinusBtn.disabled = isWriteLocked || evalResult.earned <= 0;
     if (earnedPlusBtn) earnedPlusBtn.disabled = isWriteLocked || evalResult.earned >= evalResult.max;
     if (maxMinusBtn) maxMinusBtn.disabled = isWriteLocked || evalResult.max <= 0.5;
+
+    refreshStudentChartInCard(card, student);
   }
 
   function renderTrackerView() {
@@ -1202,6 +1758,9 @@
         const evalResult = evaluateStamps(entry.earnedStamps, entry.maxStamps);
         const isModifiedMax = evalResult.max !== roundToHalf(student.defaultMaxStamps);
         const markerMeta = getThresholdMarkerMeta(evalResult.max, threshold);
+        const isChartExpanded = expandedChartStudentIds.has(student.id);
+        const quickChartBadge = getStudentQuickChartBadgeText(student);
+        const chartPanelContent = isChartExpanded ? buildStudentChartPanelHTML(student) : '';
 
         const statusChipHTML = evalResult.isQualified
           ? `
@@ -1336,6 +1895,32 @@
                 </div>
               </div>
             </div>
+
+            <div class="student-chart-section">
+              <button
+                type="button"
+                class="student-chart-toggle ${isChartExpanded ? 'is-open' : ''}"
+                data-action="toggle-student-chart"
+                aria-expanded="${isChartExpanded ? 'true' : 'false'}"
+              >
+                <span class="chart-toggle-left">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                    <path d="M3.5 18.49l6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99z"/>
+                  </svg>
+                  <span>Auswertungs-Diagramm</span>
+                </span>
+                <span class="chart-toggle-right">
+                  <span class="chart-toggle-badge" data-role="chart-toggle-badge">${escapeHTML(quickChartBadge)}</span>
+                  <svg class="chart-toggle-chevron" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+                    <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/>
+                  </svg>
+                </span>
+              </button>
+
+              <div class="student-chart-panel" data-role="chart-panel" ${isChartExpanded ? '' : 'hidden'}>
+                ${chartPanelContent}
+              </div>
+            </div>
           </article>
         `;
       })
@@ -1447,6 +2032,14 @@
               </div>
             </div>
             <div class="manage-item-actions">
+              <button
+                type="button"
+                class="m3-btn m3-btn-tonal m3-btn-sm"
+                data-action="open-student-chart"
+                data-student-id="${escapeHTML(student.id)}"
+              >
+                Verlauf
+              </button>
               <button
                 type="button"
                 class="m3-btn m3-btn-tonal m3-btn-sm"
@@ -1856,6 +2449,9 @@
     const mode = modeRadio ? modeRadio.value : 'keep-history';
 
     appData.students.splice(studentIndex, 1);
+    expandedChartStudentIds.delete(student.id);
+    studentChartPrefs.delete(student.id);
+    renderedChartLookup.delete(student.id);
 
     Object.keys(appData.records || {}).forEach((weekKey) => {
       const rec = appData.records[weekKey];
@@ -2015,6 +2611,10 @@
       appData.students = [];
     }
 
+    expandedChartStudentIds.clear();
+    studentChartPrefs.clear();
+    renderedChartLookup.clear();
+
     saveDataToStorage({ allowWhenLocked: true });
     closeModal('dialog-delete-all-students');
     renderTrackerView();
@@ -2064,6 +2664,10 @@
       safeStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
     } catch (_) {}
 
+    expandedChartStudentIds.clear();
+    studentChartPrefs.clear();
+    renderedChartLookup.clear();
+
     closeModal('dialog-reset-all');
     updateStorageMonitorUI();
     renderTrackerView();
@@ -2083,23 +2687,12 @@
     }
 
     const demoStudents = [
-      { id: generateUUID(), name: 'Mia K.', defaultMaxStamps: 25, sampleEarned: 22.5 },
-      { id: generateUUID(), name: 'Leon S.', defaultMaxStamps: 25, sampleEarned: 20.0 },
-      { id: generateUUID(), name: 'Noah B.', defaultMaxStamps: 25, sampleEarned: 18.5 },
-      { id: generateUUID(), name: 'Hannah M.', defaultMaxStamps: 20, sampleEarned: 17.5 },
-      { id: generateUUID(), name: 'Finn T.', defaultMaxStamps: 25, sampleEarned: 19.5 }
+      { id: generateUUID(), name: 'Mia K.', defaultMaxStamps: 25, history: [18.5, 20.0, 21.0, 19.5, 22.0, 23.0, 21.5, 22.5] },
+      { id: generateUUID(), name: 'Leon S.', defaultMaxStamps: 25, history: [16.0, 17.5, 19.0, 20.5, 20.0, 21.5, 19.0, 20.0] },
+      { id: generateUUID(), name: 'Noah B.', defaultMaxStamps: 25, history: [21.0, 20.0, 19.5, 17.0, 18.0, 19.0, 17.5, 18.5] },
+      { id: generateUUID(), name: 'Hannah M.', defaultMaxStamps: 20, history: [14.5, 15.5, 16.0, 16.5, 15.0, 17.0, 16.5, 17.5] },
+      { id: generateUUID(), name: 'Finn T.', defaultMaxStamps: 25, history: [15.0, 16.5, 18.0, 17.5, 20.0, 20.5, 18.5, 19.5] }
     ];
-
-    const meta = getWeekMeta(currentWeekKey);
-    if (!appData.records[currentWeekKey]) {
-      appData.records[currentWeekKey] = {
-        weekLabel: meta.weekLabel,
-        entries: {}
-      };
-    }
-    if (!appData.records[currentWeekKey].entries) {
-      appData.records[currentWeekKey].entries = {};
-    }
 
     demoStudents.forEach((d) => {
       appData.students.push({
@@ -2107,17 +2700,37 @@
         name: d.name,
         defaultMaxStamps: d.defaultMaxStamps
       });
-      appData.records[currentWeekKey].entries[d.id] = {
-        maxStamps: d.defaultMaxStamps,
-        earnedStamps: d.sampleEarned
-      };
     });
+
+    const totalDemoWeeks = 8;
+    for (let i = 0; i < totalDemoWeeks; i++) {
+      const offset = -(totalDemoWeeks - 1 - i);
+      const wk = shiftWeekKey(currentWeekKey, offset);
+      const wkMeta = getWeekMeta(wk);
+
+      if (!appData.records[wk]) {
+        appData.records[wk] = {
+          weekLabel: wkMeta.weekLabel,
+          entries: {}
+        };
+      }
+      if (!appData.records[wk].entries) {
+        appData.records[wk].entries = {};
+      }
+
+      demoStudents.forEach((d) => {
+        appData.records[wk].entries[d.id] = {
+          maxStamps: d.defaultMaxStamps,
+          earnedStamps: d.history[i]
+        };
+      });
+    }
 
     if (saveDataToStorage()) {
       renderTrackerView();
       renderStudentsManagementView();
       renderSettingsView();
-      showSnackbar('Beispielklasse mit 5 SuS für diese Woche geladen.');
+      showSnackbar('Beispielklasse mit 5 SuS (inkl. 8 Wochen Verlauf) geladen.');
     }
   }
 
@@ -2172,6 +2785,9 @@
         };
 
         if (saveDataToStorage()) {
+          expandedChartStudentIds.clear();
+          studentChartPrefs.clear();
+          renderedChartLookup.clear();
           renderTrackerView();
           renderStudentsManagementView();
           renderSettingsView();
@@ -2474,7 +3090,67 @@
           updateStudentWeekEntry(studentId, defMax, clampedEarned);
         } else if (action === 'set-earned-max') {
           updateStudentWeekEntry(studentId, current.maxStamps, current.maxStamps);
+        } else if (action === 'toggle-student-chart') {
+          if (expandedChartStudentIds.has(studentId)) {
+            expandedChartStudentIds.delete(studentId);
+          } else {
+            expandedChartStudentIds.add(studentId);
+          }
+          refreshStudentChartInCard(card, student);
+        } else if (action === 'set-chart-range') {
+          const nextRange = actionBtn.dataset.range;
+          if (nextRange) {
+            const pref = getStudentChartPref(studentId);
+            pref.range = nextRange;
+            refreshStudentChartInCard(card, student);
+          }
+        } else if (action === 'set-chart-metric') {
+          const nextMetric = actionBtn.dataset.metric;
+          if (nextMetric === 'percent' || nextMetric === 'stamps') {
+            const pref = getStudentChartPref(studentId);
+            pref.metric = nextMetric;
+            refreshStudentChartInCard(card, student);
+          }
         }
+      });
+
+      // Interaktives Aktienkurs-Fadenkreuz (Maus-Hover & Touch-Scrubbing)
+      let activeTouchChartWrap = null;
+
+      trackerGrid.addEventListener('pointerdown', (e) => {
+        const wrap = e.target.closest('[data-role="chart-interactive"]');
+        if (activeTouchChartWrap && activeTouchChartWrap !== wrap) {
+          clearChartPointInspection(activeTouchChartWrap);
+          activeTouchChartWrap = null;
+        }
+        if (!wrap) return;
+        activeTouchChartWrap = wrap;
+        inspectChartPointAtClientX(wrap, e.clientX);
+      });
+
+      trackerGrid.addEventListener('pointermove', (e) => {
+        const wrap = e.target.closest('[data-role="chart-interactive"]');
+        if (!wrap) return;
+        if (e.pointerType === 'mouse' || (e.buttons & 1) === 1 || activeTouchChartWrap === wrap) {
+          inspectChartPointAtClientX(wrap, e.clientX);
+        }
+      });
+
+      trackerGrid.addEventListener('pointerout', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        const wrap = e.target.closest('[data-role="chart-interactive"]');
+        if (!wrap) return;
+        if (!e.relatedTarget || !wrap.contains(e.relatedTarget)) {
+          clearChartPointInspection(wrap);
+        }
+      });
+
+      trackerGrid.addEventListener('pointercancel', (e) => {
+        const wrap = e.target.closest('[data-role="chart-interactive"]');
+        if (wrap) {
+          clearChartPointInspection(wrap);
+        }
+        activeTouchChartWrap = null;
       });
 
       trackerGrid.addEventListener('input', (e) => {
@@ -2563,6 +3239,23 @@
         promptDeleteStudent(studentId);
       } else if (btn.dataset.action === 'edit-student') {
         promptEditStudent(studentId);
+      } else if (btn.dataset.action === 'open-student-chart') {
+        if (!studentId) return;
+        if (filterOnlyQualified || searchQuery.trim()) {
+          filterOnlyQualified = false;
+          searchQuery = '';
+          const filterToggle = document.getElementById('filter-only-qualified');
+          const searchInput = document.getElementById('student-search-input');
+          if (filterToggle) filterToggle.checked = false;
+          if (searchInput) searchInput.value = '';
+        }
+        expandedChartStudentIds.add(studentId);
+        switchTab('tracker');
+        renderTrackerView();
+        requestAnimationFrame(() => {
+          const card = document.querySelector(`.student-stamp-card[data-student-id="${escapeSelector(studentId)}"]`);
+          card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
       }
     });
 
