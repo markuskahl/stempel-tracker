@@ -1235,12 +1235,12 @@
       `;
     }
 
-    const SVG_WIDTH = 580;
-    const SVG_HEIGHT = 205;
-    const PAD_LEFT = 46;
-    const PAD_RIGHT = 16;
-    const PAD_TOP = 18;
-    const PAD_BOTTOM = 28;
+    const SVG_WIDTH = 520;
+    const SVG_HEIGHT = 220;
+    const PAD_LEFT = 68;
+    const PAD_RIGHT = 18;
+    const PAD_TOP = 20;
+    const PAD_BOTTOM = 36;
     const PLOT_WIDTH = SVG_WIDTH - PAD_LEFT - PAD_RIGHT;
     const PLOT_HEIGHT = SVG_HEIGHT - PAD_TOP - PAD_BOTTOM;
     const PLOT_BOTTOM = PAD_TOP + PLOT_HEIGHT;
@@ -1260,8 +1260,8 @@
       return Number((PAD_TOP + PLOT_HEIGHT * (1 - clamped / yMax)).toFixed(2));
     };
 
-    const innerLeft = PAD_LEFT + 10;
-    const innerWidth = PLOT_WIDTH - 20;
+    const innerLeft = PAD_LEFT + 16;
+    const innerWidth = PLOT_WIDTH - 32;
 
     const plottedPoints = points.map((pt, idx) => {
       const x =
@@ -1281,19 +1281,19 @@
     // Horizontale Hilfslinien & Y-Achsen-Beschriftung
     const gridTicks =
       metric === 'percent'
-        ? [0, 50, 100].filter((t) => Math.abs(t - threshold) >= 11 || t === 0 || t === 100)
+        ? [0, 50, 100].filter((t) => Math.abs(t - threshold) >= 16 || t === 0 || t === 100)
         : [0, roundToHalf(yMax / 2), yMax];
 
     const gridLinesSVG = gridTicks
       .map((tick) => {
         const y = yForVal(tick);
         const showLabel =
-          metric !== 'percent' || Math.abs(tick - threshold) >= 9;
+          metric !== 'percent' || Math.abs(tick - threshold) >= 15;
         const labelText =
           metric === 'percent' ? `${tick} %` : formatStampNumber(tick);
         return `
           <line x1="${PAD_LEFT}" y1="${y}" x2="${SVG_WIDTH - PAD_RIGHT}" y2="${y}" class="chart-grid-line" />
-          ${showLabel ? `<text x="${PAD_LEFT - 7}" y="${y + 4}" text-anchor="end" class="chart-axis-text">${escapeHTML(labelText)}</text>` : ''}
+          ${showLabel ? `<text x="${PAD_LEFT - 8}" y="${y}" dominant-baseline="middle" text-anchor="end" class="chart-axis-text">${escapeHTML(labelText)}</text>` : ''}
         `;
       })
       .join('');
@@ -1304,7 +1304,7 @@
       const yTarget = yForVal(threshold);
       targetLineSVG = `
         <line x1="${PAD_LEFT}" y1="${yTarget}" x2="${SVG_WIDTH - PAD_RIGHT}" y2="${yTarget}" class="chart-target-line" />
-        <text x="${PAD_LEFT - 7}" y="${yTarget + 4}" text-anchor="end" class="chart-target-text">${escapeHTML(formatStampNumber(threshold))} %</text>
+        <text x="${PAD_LEFT - 8}" y="${yTarget}" dominant-baseline="middle" text-anchor="end" class="chart-target-text">${escapeHTML(formatStampNumber(threshold))} %</text>
       `;
     } else {
       const allSameNeed = plottedPoints.every(
@@ -1314,7 +1314,7 @@
         const yTarget = yForVal(plottedPoints[0].neededStamps);
         targetLineSVG = `
           <line x1="${PAD_LEFT}" y1="${yTarget}" x2="${SVG_WIDTH - PAD_RIGHT}" y2="${yTarget}" class="chart-target-line" />
-          <text x="${SVG_WIDTH - PAD_RIGHT - 2}" y="${Math.max(PAD_TOP + 10, yTarget - 5)}" text-anchor="end" class="chart-target-text">Ziel: ${escapeHTML(formatStampNumber(plottedPoints[0].neededStamps))}</text>
+          <text x="${SVG_WIDTH - PAD_RIGHT - 2}" y="${Math.max(PAD_TOP + 14, yTarget - 7)}" text-anchor="end" class="chart-target-text">Ziel: ${escapeHTML(formatStampNumber(plottedPoints[0].neededStamps))}</text>
         `;
       } else {
         const targetPath = plottedPoints
@@ -1324,12 +1324,12 @@
       }
     }
 
-    // X-Achsen-Labels (maximal 6 gleichmäßig verteilte Labels gegen Überlappung)
+    // X-Achsen-Labels (maximal 5 gleichmäßig verteilte Labels gegen Überlappung)
     const xLabelIndices = new Set();
-    if (plottedPoints.length <= 6) {
+    if (plottedPoints.length <= 5) {
       plottedPoints.forEach((_, idx) => xLabelIndices.add(idx));
     } else {
-      const maxLabels = 6;
+      const maxLabels = 5;
       for (let k = 0; k < maxLabels; k++) {
         const idx = Math.round((k / (maxLabels - 1)) * (plottedPoints.length - 1));
         xLabelIndices.add(idx);
@@ -1340,7 +1340,7 @@
       .sort((a, b) => a - b)
       .map((idx) => {
         const pt = plottedPoints[idx];
-        return `<text x="${pt.x}" y="${SVG_HEIGHT - 7}" text-anchor="middle" class="chart-axis-text">${escapeHTML(pt.kwTitle)}</text>`;
+        return `<text x="${pt.x}" y="${SVG_HEIGHT - 8}" text-anchor="middle" class="chart-axis-text">${escapeHTML(pt.kwTitle)}</text>`;
       })
       .join('');
 
